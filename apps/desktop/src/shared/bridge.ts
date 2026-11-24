@@ -24,6 +24,7 @@ export interface DisplaySettings {
   highContrast: boolean;
   reduceMotion: boolean;
   feedbackSeconds: number;
+  feedbackVolume: number;
 }
 
 export const IPC = {

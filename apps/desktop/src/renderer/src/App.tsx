@@ -28,6 +28,8 @@ declare global {
 
 const bridge = window.gameLearning;
 const FEEDBACK_SECONDS = 8;
+const correctSound = new URL('./sounds/confirmation_001.ogg?no-inline', import.meta.url).href;
+const incorrectSound = new URL('./sounds/error_002.ogg?no-inline', import.meta.url).href;
 /** More time to read when a lesson snippet is shown. */
 const LEARN_MORE_SECONDS = 25;
 const FACT_SECONDS = 8;
@@ -56,6 +58,7 @@ export function App() {
     highContrast: false,
     reduceMotion: false,
     feedbackSeconds: FEEDBACK_SECONDS,
+    feedbackVolume: 0.4,
   });
   useEffect(() => bridge.onDisplay(setDisplay), []);
 
@@ -106,6 +109,11 @@ export function App() {
           );
         }
         if (message.type === 'feedback') {
+          if (display.feedbackVolume > 0) {
+            const sound = new Audio(message.correct ? correctSound : incorrectSound);
+            sound.volume = display.feedbackVolume;
+            void sound.play().catch(() => {});
+          }
           setCard((c) =>
             c?.kind === 'challenge' && c.challenge.id === message.challengeId
               ? { kind: 'feedback', challenge: c.challenge, feedback: message, rewards: [] }
@@ -120,7 +128,7 @@ export function App() {
           );
         }
       }),
-    [],
+    [display.feedbackVolume],
   );
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.

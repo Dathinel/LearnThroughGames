@@ -8,6 +8,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 ### Added
 
+- The overlay plays distinct sounds for correct and incorrect answers. Set answer sound volume to zero to mute just these cues.
 - **Questions inside Hollow Knight:** the game pauses and shows the question; keyboard and controller; Arabic shaped right to left.
 - **Main window:** status, player, template and every action; opens at start, from the Start menu and with a left-click on the tray star.
 - **Settings:** a settings window generated from the schema, templates by goal (and your own), players (profiles), a parent PIN lock, per-game settings, and the most-used settings inside Hollow Knight (Options → Mods → Game Learning).

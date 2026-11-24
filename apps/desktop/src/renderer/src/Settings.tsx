@@ -64,6 +64,11 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
   textScale: { group: 'screen', ar: 'حجم النص (1 = عادي)', en: 'Text size (1 = normal)' },
   highContrast: { group: 'screen', ar: 'ألوان واضحة (تباين عالٍ)', en: 'High contrast' },
   reduceMotion: { group: 'screen', ar: 'بدون حركة للبطاقات', en: 'Reduce motion' },
+  feedbackVolume: {
+    group: 'screen',
+    ar: 'مستوى صوت الإجابات (0 = صامت، 1 = الحد الأقصى)',
+    en: 'Answer sound volume (0 = muted, 1 = full)',
+  },
   feedbackSeconds: {
     group: 'screen',
     ar: 'مدة بقاء الإجابة على الشاشة (ثوانٍ)',

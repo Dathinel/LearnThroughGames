@@ -22,6 +22,8 @@ Last update: 2026-11-23.
 
 ## Not tested in real use yet
 
+The Electron overlay and simulator were checked together with correct and incorrect answers. Both feedback clips finished at volume 0.4, and question audio played independently. Listening on a player’s own hardware is still untested.
+
 | Feature                                                               | Since | Auto              | Seen                               | Real               | How to test                                                                                                                                |
 | --------------------------------------------------------------------- | ----- | ----------------- | ---------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Questions inside Hollow Knight (pause, controller, Arabic text)       | 0.2.0 | ✅ hub, shaper    | ✅ shaper image                    | ❌                 | Die in full screen; answer with keyboard and with a controller; check Arabic letters join and read right to left; the game resumes         |

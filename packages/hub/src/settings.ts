@@ -87,6 +87,8 @@ export const Settings = z.object({
   reduceMotion: z.boolean().default(false),
   /** How long the answer stays on screen after answering, in seconds. */
   feedbackSeconds: z.number().int().min(3).max(60).default(8),
+  /** Answer feedback volume. Zero mutes feedback independently of question narration. */
+  feedbackVolume: z.number().min(0).max(1).default(0.4),
   /**
    * Settings for one game only, by game id (e.g. "hollow-knight"): any of the settings above.
    * With its own `preset`, a game starts from that template; otherwise from the main settings.

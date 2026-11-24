@@ -15,6 +15,8 @@ Game Learning is built on open-source work. This file lists what ships with the 
 | ts-fsrs                        | Spaced repetition (the FSRS algorithm)     | MIT     |
 | Noto Sans Arabic (@fontsource) | Arabic text in every window                | OFL-1.1 |
 
+The overlay bundles two clips from [Kenney’s Interface Sounds](https://kenney.nl/assets/interface-sounds) under CC0 1.0. See the [sound credits](apps/desktop/src/renderer/src/sounds/README.md).
+
 ## In the content pipeline (not shipped to players)
 
 | What          | Used for                                      | License    |

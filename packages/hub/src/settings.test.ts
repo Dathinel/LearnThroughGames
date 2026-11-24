@@ -24,6 +24,14 @@ describe('loadSettings', () => {
     });
   });
 
+  it('supports muting answer sounds independently of narration', () => {
+    const file = tempFile();
+    writeFileSync(file, JSON.stringify({ feedbackVolume: 0 }));
+    expect(loadSettings(file)).toMatchObject({ feedbackVolume: 0, voice: true });
+    writeFileSync(file, JSON.stringify({ feedbackVolume: 2 }));
+    expect(loadSettings(file).feedbackVolume).toBe(0.4);
+  });
+
   it('falls back to the defaults and explains why when a value is wrong', () => {
     const file = tempFile();
     writeFileSync(file, JSON.stringify({ cooldownSeconds: 'often' }));
