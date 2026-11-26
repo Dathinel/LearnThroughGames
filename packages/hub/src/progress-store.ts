@@ -80,6 +80,15 @@ export class FileProgressStore implements ProgressStore {
       this.#save();
     }
   }
+  /** When the player last answered any question in this pack (undefined = never). */
+  lastAnsweredAt(): Date | undefined {
+    let last = 0;
+    for (const card of Object.values(this.#data.cards)) {
+      const at = card.last_review ? new Date(card.last_review).getTime() : 0;
+      if (at > last) last = at;
+    }
+    return last > 0 ? new Date(last) : undefined;
+  }
   answeredOn(at: Date) {
     return this.#data.days?.[dayKey(at)]?.asked ?? 0;
   }

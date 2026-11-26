@@ -53,6 +53,10 @@ export async function createHub(options: CreateHubOptions) {
   const lessons = await pack.readLessons();
   const facts = pack.has('facts.json') ? await pack.readFacts() : [];
   const store = new FileProgressStore(progressFile(manifest.id));
+  const triggers = { ...DEFAULT_TRIGGERS, ...options.triggers };
+  // The warm-up is for the start of a play session, not for every app restart (changing a
+  // setting restarts the app): skip it when the player answered something recently.
+  if (warmedUpRecently(store.lastAnsweredAt(), new Date())) triggers.warmUpQuestions = 0;
   const engine = new Engine({
     pack: { id: manifest.id, title: manifest.title, language: manifest.language },
     questions,
@@ -75,7 +79,7 @@ export async function createHub(options: CreateHubOptions) {
       : {}),
     // `hub` is created below; questions are only asked after it has started.
     audioUrl: (id) => (options.voice === false ? undefined : hub.audioUrl(id)),
-    mechanics: mechanicsFor({ ...DEFAULT_TRIGGERS, ...options.triggers }, options.cooldownSeconds),
+    mechanics: mechanicsFor(triggers, options.cooldownSeconds),
     rewards: {
       xpForCorrect: 10,
       effects:
@@ -99,6 +103,14 @@ export async function createHub(options: CreateHubOptions) {
       await hub.stop();
     },
   };
+}
+
+/** A new play session starts after this long without answering (then the warm-up runs again). */
+export const WARM_UP_SESSION_GAP_MS = 2 * 60 * 60 * 1000;
+
+/** True when the last answer was recent enough that this is still the same play session. */
+export function warmedUpRecently(lastAnswer: Date | undefined, now: Date): boolean {
+  return lastAnswer !== undefined && now.getTime() - lastAnswer.getTime() < WARM_UP_SESSION_GAP_MS;
 }
 
 export interface Triggers {

@@ -131,6 +131,10 @@ export function App() {
           );
         }
         if (message.type === 'feedback') {
+          // Stop reading the question once it is answered, so the voice never talks over the
+          // feedback or the next question.
+          voice.current?.pause();
+          voice.current = null;
           playSound(message.correct ? 'correct' : 'wrong', soundVolume.current);
         }
         if (message.type === 'reward' && message.status === 'applied') {
