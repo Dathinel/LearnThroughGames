@@ -1,0 +1,574 @@
+[
+  {
+    "id": "u1-l1-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تعيش الحيتان والدلافين في البحر.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الحيتان والدلافين ثدييات وليست أسماكًا.",
+    "kind": "classification",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تتنفس الحيتان والدلافين الهواء بالرئتين.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تلد الحيتان والدلافين صغارها.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "ترضع الحيتان والدلافين صغارها الحليب.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تصعد الحيتان إلى سطح الماء لتتنفس من فتحة في أعلى رأسها ثم تغوص من جديد.",
+    "kind": "process",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الحوت الأزرق هو أكبر حيوان عاش على الأرض.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يصل طول الحوت الأزرق إلى نحو 30 مترًا.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الحوت الأزرق أطول من حافلتين معًا.",
+    "kind": "comparison",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الدلافين ذكية جدًا.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تعيش الدلافين في مجموعات.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f12",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تُصدر الدلافين أصواتًا ثم تسمع صداها لتعرف مكان الأشياء من حولها.",
+    "kind": "process",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f13",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تحديد الموقع بالصدى هو قيام الدلافين بإصدار أصوات ثم سماع صداها لمعرفة مكان الأشياء من حولها.",
+    "kind": "definition",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f14",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "للأخطبوط ثماني أذرع.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f15",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "للأخطبوط ثلاثة قلوب.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f16",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "دم الأخطبوط أزرق اللون.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f17",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يستطيع الأخطبوط أن يغيّر لون جلده بسرعة ليختبئ.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f18",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "إذا هاجم عدو الأخطبوط فإنه يطلق سحابة من الحبر الأسود ويهرب.",
+    "kind": "process",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f19",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "لنجم البحر في الغالب خمس أذرع.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f20",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يستطيع نجم البحر أن ينمّي ذراعًا جديدة مكان الذراع التي يفقدها.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "النعامة أكبر طائر في العالم.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "النعامة طائر لا يطير.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "النعامة أسرع الطيور جريًا.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "تضع النعامة أكبر بيضة بين الطيور.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "صقر الشاهين أسرع حيوان على الإطلاق.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "تزيد سرعة صقر الشاهين على 300 كيلومتر في الساعة عندما ينقضّ من السماء على فريسته.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "البطريق طائر لا يطير.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "البطريق سبّاح ماهر.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يستعمل البطريق جناحيه مثل الزعانف تحت الماء.",
+    "kind": "function",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الطائر الطنان صغير جدًا.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يرفرف الطائر الطنان بجناحيه بسرعة كبيرة.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f12",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الطائر الطنان هو الطائر الوحيد الذي يستطيع الطيران إلى الخلف.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f13",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "لكل حشرة ست أرجل.",
+    "kind": "definition",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f14",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يتكون جسم الحشرة من ثلاثة أجزاء هي: الرأس والصدر والبطن.",
+    "kind": "definition",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f15",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "العنكبوت ليس حشرة.",
+    "kind": "classification",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f16",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "للعنكبوت ثماني أرجل.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f17",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يتكون جسم العنكبوت من جزءين فقط.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f18",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يصنع النحل العسل من رحيق الأزهار.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f19",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "عندما تجد النحلة أزهارًا كثيرة، ترجع إلى الخلية وترقص رقصة خاصة تدل بها أخواتها على مكان الأزهار.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f20",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "تمر الفراشة بأربع مراحل في حياتها بالترتيب هي: بيضة، ثم يرقة (دودة)، ثم عذراء داخل شرنقة، ثم فراشة كاملة.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "الفهد هو أسرع حيوان على اليابسة.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يمكن للفهد أن يجري بسرعة تزيد على 100 كيلومتر في الساعة لمسافة قصيرة فقط.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l3-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يعيش الجمل في الصحراء.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يخزن سنام الجمل الدهون وليس الماء.",
+    "kind": "function",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يستطيع الجمل أن يبقى أيامًا طويلة دون أن يشرب.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "للجمل رموش طويلة تحمي عينيه من الرمل.",
+    "kind": "function",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يستطيع الجمل أن يغلق فتحتي أنفه في العواصف الرملية.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "أقدام الجمل عريضة فلا تغوص في الرمل.",
+    "kind": "function",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "ثعلب الفنك هو أصغر أنواع الثعالب.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l3-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يعيش ثعلب الفنك في الصحراء.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "لثعلب الفنك أذنان كبيرتان تساعدانه على التخلص من الحرارة.",
+    "kind": "function",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f12",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "لثعلب الفنك أذنان كبيرتان تساعدانه على سماع فرائسه تحت الرمل.",
+    "kind": "function",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  }
+]

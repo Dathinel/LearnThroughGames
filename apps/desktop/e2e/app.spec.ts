@@ -1,0 +1,221 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import {
+  type ElectronApplication,
+  _electron as electron,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test';
+import WebSocket from 'ws';
+
+const appDir = resolve(import.meta.dirname, '..');
+const examplePack = resolve(appDir, '../../content/examples/solar-system');
+
+let app: ElectronApplication;
+let home: string;
+
+/** The window with this exact title (the app has several: main window, overlay, settings). */
+async function windowTitled(title: string): Promise<Page> {
+  for (let i = 0; i < 100; i++) {
+    for (const page of app.windows()) {
+      if ((await page.title().catch(() => '')) === title) return page;
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`no window titled "${title}"`);
+}
+
+/** Starts the app with a fresh config folder: its own settings, progress, discovery file, lock. */
+async function launch(settings: Record<string, unknown> = {}) {
+  home = mkdtempSync(join(tmpdir(), 'gl-e2e-'));
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({ preset: 'gentle', xpBadge: 'always', ...settings }),
+  );
+  app = await electron.launch({
+    args: [appDir, `--user-data-dir=${join(home, 'electron')}`],
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: examplePack },
+  });
+}
+
+// Tests tagged @own-settings start the app themselves, with their own settings.
+test.beforeEach(async ({ browserName: _ }, info) => {
+  if (!info.tags.includes('@own-settings')) await launch();
+});
+
+test.afterEach(async () => {
+  await app?.close();
+});
+
+test('the main window opens with the pack and no game', async () => {
+  const main = await windowTitled('Game Learning');
+  await expect(main.getByText('Example: The Solar System')).toBeVisible();
+  await expect(main.getByText(/No game yet/)).toBeVisible();
+});
+
+test('the settings window opens from the main window', async () => {
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Settings/ }).click();
+  const settings = await windowTitled('Game Learning: Settings');
+  await expect(settings.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(settings.getByText('Daily goal (questions, 0 = none)')).toBeVisible();
+});
+
+test('saving a setting applies it without restarting the app (#97)', async () => {
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Settings/ }).click();
+  const settings = await windowTitled('Game Learning: Settings');
+  await settings.getByLabel('Daily goal (questions, 0 = none)').fill('5');
+  await settings.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect
+    .poll(() => JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')).dailyGoal)
+    .toBe(5);
+  await new Promise((r) => setTimeout(r, 1500));
+  // A restart would end this process (app.exit) and start a new one.
+  expect(app.process().exitCode).toBeNull();
+  await expect(main.getByText('0/5')).toBeVisible();
+});
+
+test('a game dies, the overlay asks, and the answer is graded', async () => {
+  const main = await windowTitled('Game Learning');
+  const overlay = await windowTitled('Game Learning overlay');
+  // A fake game, like the simulator: the hub's port and token come from the discovery file.
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+      game: { id: 'e2e-sim', name: 'Test Game' },
+      capabilities: { events: ['player.died'], effects: [] },
+    }),
+  );
+  await expect(main.getByText(/Connected to Test Game/)).toBeVisible();
+
+  game.send(
+    JSON.stringify({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.card .prompt')).toBeVisible();
+  // Answer whatever kind came (the pack has all five): type, or pick options until done.
+  const verdict = overlay.locator('.card .verdict');
+  for (let step = 0; step < 8 && !(await verdict.count()); step++) {
+    if (await overlay.locator('.card .typed-input').count()) {
+      await overlay.locator('.card .typed-input').fill('Jupiter');
+      await overlay.locator('.card .submit').click();
+    } else {
+      await overlay.locator('.card .choice:not(.submit)').first().click();
+    }
+    await overlay.waitForTimeout(150);
+  }
+  await expect(verdict).toBeVisible();
+  game.close();
+});
+
+test('accessibility settings apply: text size and the readable font', {
+  tag: '@own-settings',
+}, async () => {
+  await launch({ textScale: 1.5, readableFont: true });
+  const main = await windowTitled('Game Learning');
+  await expect(main.getByText('Example: The Solar System')).toBeVisible();
+  const font = await main.evaluate(() => getComputedStyle(document.body).fontFamily);
+  expect(font).toContain('Atkinson Hyperlegible');
+  const zoom = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => w.getTitle() === 'Game Learning')
+      ?.webContents.getZoomFactor(),
+  );
+  expect(zoom).toBe(1.5);
+});
+
+test('the companion drops in when a save loads and changes into the game costume', async () => {
+  const overlay = await windowTitled('Game Learning overlay');
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'hollow-knight', name: 'Hollow Knight mod', version: '0' },
+      game: { id: 'hollow-knight', name: 'Hollow Knight' },
+      capabilities: { events: ['play.started', 'play.stopped'], effects: [] },
+    }),
+  );
+  // At the title screen: no companion yet.
+  await overlay.waitForTimeout(500);
+  await expect(overlay.locator('.companion')).toHaveCount(0);
+  game.send(
+    JSON.stringify({ type: 'event', id: 'p1', name: 'play.started', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.companion')).toBeVisible();
+  await expect(overlay.locator('.companion[data-costume="hollow-knight"]')).toBeVisible({
+    timeout: 6_000,
+  });
+  await expect(overlay.locator('.companion-bubble')).toBeVisible();
+  game.close();
+});
+
+test('the companion tells a fact in its bubble when the overlay shows facts', {
+  tag: '@own-settings',
+}, async () => {
+  await launch({ questionScreen: 'overlay' });
+  const overlay = await windowTitled('Game Learning overlay');
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const facts = (
+    JSON.parse(readFileSync(join(examplePack, 'facts.json'), 'utf8')) as { statement: string }[]
+  ).map((f) => f.statement);
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+      game: { id: 'e2e-sim', name: 'Test Game' },
+      capabilities: { events: ['play.started', 'play.stopped', 'loading.started'], effects: [] },
+    }),
+  );
+  game.send(
+    JSON.stringify({ type: 'event', id: 'p1', name: 'play.started', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.companion')).toBeVisible();
+  // The save loads: a fact from the pack. The companion tells it (no plain banner).
+  game.send(
+    JSON.stringify({
+      type: 'event',
+      id: 'l1',
+      name: 'loading.started',
+      at: new Date().toISOString(),
+    }),
+  );
+  const bubble = overlay.locator('.companion-bubble');
+  await expect(bubble.locator('.companion-intro')).toHaveText('Did you know?');
+  await expect(overlay.locator('.companion.mood-talking')).toBeVisible();
+  const said = (await bubble.textContent()) ?? '';
+  expect(facts.some((fact) => said.includes(fact))).toBe(true);
+  await expect(overlay.locator('.fact')).toHaveCount(0);
+  // Still there after the entrance (the greeting waits for the fact).
+  await overlay.waitForTimeout(2_000);
+  await expect(bubble.locator('.companion-intro')).toBeVisible();
+  await overlay.screenshot({ path: join(appDir, 'test-results', 'companion-fact.png') });
+  game.close();
+});

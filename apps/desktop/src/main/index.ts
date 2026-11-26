@@ -42,6 +42,7 @@ import {
   weeklyHtml,
   weeklySummary,
 } from '@game-learning/hub';
+import { messages } from '@game-learning/locales';
 import {
   type Answer,
   HubToClient,
@@ -66,6 +67,7 @@ import WebSocket from 'ws';
 import { IPC } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
+import { startUpdates, type UpdateState } from './updates.ts';
 
 /** Log file for play-tests: %APPDATA%/game-learning/logs/app.log (restarted when over 1 MB). */
 const logFile = join(configDir(), 'logs', 'app.log');
@@ -90,9 +92,35 @@ const log = (message: string) => {
 const resourcesDir = app.isPackaged
   ? process.resourcesPath
   : resolve(app.getAppPath(), 'resources');
-const bundledPack = app.isPackaged
-  ? join(process.resourcesPath, 'packs', 'solar-system')
-  : resolve(app.getAppPath(), '../../content/examples/solar-system');
+/** The example packs that come with the app. */
+const examplesDir = app.isPackaged
+  ? join(process.resourcesPath, 'packs')
+  : resolve(app.getAppPath(), '../../content/examples');
+/** The example pack in each app language. */
+const EXAMPLE_FOR: Record<'ar' | 'en', string> = { ar: 'arabic-animals', en: 'solar-system' };
+
+/** The example pack for a new player: Arabic on an Arabic Windows, English otherwise. */
+function bundledPack(): string {
+  return join(examplesDir, EXAMPLE_FOR[app.getLocale().startsWith('ar') ? 'ar' : 'en']);
+}
+
+/** The app's language: the uiLanguage setting, or the content pack's language. */
+function uiLanguageOf(settings: Settings, packLanguage: string): string {
+  return settings.uiLanguage === 'auto' ? packLanguage : settings.uiLanguage;
+}
+
+/**
+ * The language switch in the main window: the app's windows change language, and a player who
+ * studies an example pack (or none chosen yet) also gets the example pack in that language.
+ * Their own packs stay as they are.
+ */
+function switchLanguage(language: 'ar' | 'en', packDirNow: string) {
+  saveSetting('uiLanguage', language);
+  const onExample =
+    !currentSettings().packDir || resolve(packDirNow).startsWith(resolve(examplesDir));
+  if (onExample) saveSetting('packDir', join(examplesDir, EXAMPLE_FOR[language]));
+  restart(`language switched to ${language}`);
+}
 
 if (!app.requestSingleInstanceLock()) app.quit();
 // Opening the app again (Start menu, desktop icon) shows the main window of the running one.
@@ -111,7 +139,7 @@ function packDir(settings: Settings): string {
     const privatePack = resolve(app.getAppPath(), '../../content/private/yemen-g4-science-1');
     if (existsSync(privatePack)) return privatePack;
   }
-  return bundledPack;
+  return bundledPack();
 }
 
 const isPack = (dir: string) => existsSync(join(dir, 'pack.json'));
@@ -190,7 +218,7 @@ function gameSeen(id: string, name: string) {
   if (id === currentGame) return;
   const before = JSON.stringify(currentSettings());
   currentGame = id;
-  if (JSON.stringify(currentSettings()) !== before) restart(`settings for ${name}`, true);
+  if (JSON.stringify(currentSettings()) !== before) applySettings(`settings for ${name}`, true);
 }
 
 /** The game's own settings exist: changes from its menu go there. */
@@ -224,9 +252,7 @@ function templateList(language: string): { id: string; name: string; description
 /** Switches template; clears the values templates decide so the new one takes effect. */
 function choosePreset(name: string) {
   saveSetting('preset', name, templateKeys());
-  log(`template chosen: ${name}; restarting`);
-  app.relaunch();
-  app.exit(0);
+  applySettings(`template chosen: ${name}`);
 }
 
 async function choosePack() {
@@ -303,9 +329,17 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
 // status, player, template, and every action. Closing it keeps the app running.
 
 let homeWindow: BrowserWindow | undefined;
+let updateState: UpdateState = {};
+let installUpdate = () => {};
 let latestState: StateMessage | undefined;
 let homeInfo:
-  | { language: string; pack: { title: string; questions: number }; preset: string }
+  | {
+      language: string;
+      pack: { title: string; questions: number };
+      preset: string;
+      /** Folder of the pack being studied. */
+      packDir: string;
+    }
   | undefined;
 
 function homeStatus(): HomeStatus {
@@ -325,14 +359,20 @@ function homeStatus(): HomeStatus {
     templates: templateList(language),
     preset: homeInfo?.preset ?? 'gentle',
     phones: phones?.pairedPhones ?? 0,
+    ...(updateState.ready ? { updateReady: updateState.ready } : {}),
   };
 }
 
-/** Text size (setting textScale) for a window of the app. */
+/** Text size and the readable font (settings textScale, readableFont) for an app window. */
+const READABLE_FONT_CSS =
+  'body, button, input, select, .stage { font-family: "Atkinson Hyperlegible", "Noto Sans Arabic", sans-serif; }';
+
 function scaleText(win: BrowserWindow) {
-  win.webContents.on('did-finish-load', () =>
-    win.webContents.setZoomFactor(currentSettings().textScale),
-  );
+  win.webContents.on('did-finish-load', () => {
+    const settings = currentSettings();
+    win.webContents.setZoomFactor(settings.textScale);
+    if (settings.readableFont) void win.webContents.insertCSS(READABLE_FONT_CSS);
+  });
 }
 
 function pushHome() {
@@ -398,12 +438,19 @@ function registerHomeHandlers() {
         return void shell.openPath(logFile);
       case 'quit':
         return app.quit();
+      case 'language':
+        if ((value === 'ar' || value === 'en') && value !== language) {
+          switchLanguage(value, homeInfo?.packDir ?? '');
+        }
+        return;
       case 'player':
         if (value && value !== readProfiles().active) {
           setActiveProfile(value);
           restart(`player switched to ${value}`);
         }
         return;
+      case 'installUpdate':
+        return installUpdate();
       case 'template':
         if (value && value !== homeInfo?.preset) choosePreset(value);
         return;
@@ -437,10 +484,20 @@ const gameSettingsMenu: SettingsMenu = {
     }
     log(`setting ${key} = ${JSON.stringify(value)} from the game menu`);
     clearTimeout(gameMenuRestart);
-    gameMenuRestart = setTimeout(() => restart('settings changed in the game', true), 4000);
+    gameMenuRestart = setTimeout(() => applySettings('settings changed in the game', true), 1500);
     return true;
   },
 };
+
+/** Settings that only take effect after a restart (a new pack, new windows, how the game connects). */
+const RESTART_KEYS = ['packDir', 'uiLanguage', 'questionScreen', 'readableFont'] as const;
+
+/**
+ * Applies the saved settings: live when possible (issue #97), so the game stays connected and
+ * nothing reloads; a restart only when a RESTART_KEYS setting changed. Until the app has
+ * started, it restarts.
+ */
+let applySettings = (reason: string, quiet = false) => restart(reason, quiet);
 
 /** Restarts the app; `quiet`: come back without opening the main window (e.g. mid-game). */
 function restart(reason: string, quiet = false) {
@@ -454,34 +511,9 @@ let settingsWindow: BrowserWindow | undefined;
 let phones: PhoneGateway | undefined;
 let phoneWindow: BrowserWindow | undefined;
 
-const PHONE_TEXT = {
-  ar: {
-    title: 'توصيل هاتف',
-    steps: [
-      'وصّل الهاتف بنفس شبكة الواي فاي التي عليها هذا الحاسوب.',
-      'امسح الرمز بكاميرا الهاتف وافتح الرابط.',
-      'ستظهر الأسئلة على الهاتف أيضاً، ويمكن الإجابة منه.',
-    ],
-    valid: 'الرمز صالح لمرة واحدة لمدة 5 دقائق.',
-    firewall: 'إذا سأل ويندوز عن الجدار الناري، اسمح بالشبكات الخاصة فقط.',
-    noWifi: 'لم أجد شبكة منزلية على هذا الحاسوب. اتصل بالواي فاي ثم حاول مرة أخرى.',
-  },
-  en: {
-    title: 'Connect a phone',
-    steps: [
-      'Put the phone on the same Wi-Fi as this PC.',
-      "Scan the code with the phone's camera and open the link.",
-      'Questions then also appear on the phone, and you can answer there.',
-    ],
-    valid: 'The code works once, for 5 minutes.',
-    firewall: 'If Windows asks about the firewall, allow private networks only.',
-    noWifi: 'This PC is not on a home network. Connect to Wi-Fi and try again.',
-  },
-};
-
 /** "Connect a phone": starts the phone gateway if needed and shows a one-time QR code. */
 async function connectPhone(language: string) {
-  const text = PHONE_TEXT[language.startsWith('ar') ? 'ar' : 'en'];
+  const text = messages(language).phone.pairing;
   const address = lanAddress();
   if (!phones) return;
   if (!address) {
@@ -617,7 +649,7 @@ function registerSettingsHandlers() {
       Object.assign(target, rest);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-      restart('settings saved');
+      applySettings('settings saved');
     },
   );
   handleGuarded(SETTINGS_IPC.clearGame, (_e, game: string) => {
@@ -628,7 +660,7 @@ function registerSettingsHandlers() {
     if (Object.keys(games).length === 0) delete data.games;
     else data.games = games;
     writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-    restart(`settings for ${game} removed`);
+    applySettings(`settings for ${game} removed`);
   });
   handleGuarded(SETTINGS_IPC.choosePack, async () => {
     const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
@@ -680,6 +712,7 @@ function registerSettingsHandlers() {
 function createTray(packTitle: string, preset: string, language: string) {
   // A parent's PIN locks everything that changes what or how the player studies.
   const locked = hasPin();
+  tray?.destroy();
   tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
   const profiles = readProfiles();
   const player = activeProfile().name;
@@ -887,14 +920,119 @@ app.whenReady().then(async () => {
       'Content pack not found',
       `No pack.json in:\n${pack}\n\nUsing the example pack instead. Choose your pack from the tray icon.`,
     );
-    pack = bundledPack;
+    pack = bundledPack();
   }
   log(`studying pack: ${pack}`);
-  const hubOptions = {
+  const hubOptions = hubOptionsFrom(settings, pack);
+  let running: Awaited<ReturnType<typeof createHub>>;
+  try {
+    running = await startHub(hubOptions);
+  } catch (error) {
+    // A broken pack must not leave the player with nothing: explain, then use the example.
+    log(`could not open the pack: ${String(error)}`);
+    dialog.showErrorBox(
+      'Could not open the content pack',
+      `${String(error).slice(0, 600)}\n\nUsing the example pack instead.`,
+    );
+    running = await startHub({ ...hubOptions, packDir: bundledPack() });
+  }
+  openReport = () =>
+    void showReport(running).catch((error) => {
+      log(`report failed: ${String(error)}`);
+      dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
+    });
+  registerSettingsHandlers();
+  openWeekly = () =>
+    void showWeekly(running).catch((error) => log(`weekly summary failed: ${String(error)}`));
+  // Once a week, the summary opens by itself (when there was something to show).
+  if (weeklyDue()) {
+    void showWeekly(running, true).catch((error) => log(`weekly summary failed: ${String(error)}`));
+  }
+  // Phones: off until the player connects one; on at start if a phone was paired before.
+  phones = new PhoneGateway({ hub: running.hub, log });
+  if (phones.pairedPhones > 0) {
+    await phones.start().catch((error) => log(`phones: could not start (${String(error)})`));
+  }
+  const uiLanguage = uiLanguageOf(settings, running.manifest.language);
+  createTray(running.manifest.title, settings.preset, uiLanguage);
+  homeInfo = {
+    language: uiLanguage,
+    pack: { title: running.manifest.title, questions: running.questions },
+    preset: settings.preset,
+    packDir: running.packDir,
+  };
+  registerHomeHandlers();
+  if (settings.autoUpdate) {
+    installUpdate = startUpdates({
+      log,
+      onChange: (state) => {
+        updateState = state;
+        pushHome();
+      },
+    }).install;
+  }
+  if (settings.showWindowOnStart && !process.argv.includes('--background')) openHome();
+
+  const overlay = createOverlay();
+  overlay.webContents.once('did-finish-load', () => {
+    overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
+    overlay.webContents.setZoomFactor(settings.textScale);
+    if (settings.readableFont) void overlay.webContents.insertCSS(READABLE_FONT_CSS);
+    overlay.webContents.send(IPC.display, displayOf(settings));
+    connectClient(running.hub.port, running.hub.token, overlay);
+  });
+  ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
+  ipcMain.on(IPC.keyboard, (_e, on: boolean) => setKeyboard(overlay, on));
+  globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
+  toggleXp = () => overlay.webContents.send(IPC.toggleXpBadge);
+  globalShortcut.register('CommandOrControl+Shift+H', () => toggleXp());
+  let applied = settings;
+  applySettings = (reason, quiet = false) => {
+    const next = currentSettings();
+    if (RESTART_KEYS.some((key) => JSON.stringify(next[key]) !== JSON.stringify(applied[key]))) {
+      return restart(reason, quiet);
+    }
+    applied = next;
+    running.reconfigure(hubOptionsFrom(next, running.packDir));
+    overlay.webContents.send(IPC.xpBadge, next.xpBadge);
+    overlay.webContents.setZoomFactor(next.textScale);
+    overlay.webContents.send(IPC.display, displayOf(next));
+    createTray(running.manifest.title, next.preset, uiLanguage);
+    if (homeInfo) homeInfo = { ...homeInfo, preset: next.preset };
+    pushHome();
+    log(`${reason}; applied without a restart`);
+  };
+  log('overlay ready. Ctrl+Shift+Q quits, Ctrl+Shift+H hides or shows the XP badge.');
+
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll();
+    void running.stop();
+  });
+});
+
+app.on('window-all-closed', () => app.quit());
+
+type StartOptions = Omit<Parameters<typeof createHub>[0], 'port'>;
+
+/** How the overlay looks and sounds, from the settings. */
+function displayOf(settings: Settings) {
+  return {
+    highContrast: settings.highContrast,
+    reduceMotion: settings.reduceMotion,
+    feedbackSeconds: settings.feedbackSeconds,
+    soundVolume: settings.sounds ? settings.soundVolume : 0,
+    companion: settings.companion,
+  };
+}
+
+/** The hub's options from the settings. */
+function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
+  return {
     packDir: pack,
     cooldownSeconds: settings.cooldownSeconds,
     currencyReward: settings.currencyReward,
     rewardsInGame: settings.rewardsInGame,
+    companionPowers: settings.companionPowers,
     knowledgeBonus: settings.knowledgeBonus,
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
@@ -921,72 +1059,7 @@ app.whenReady().then(async () => {
     settingsMenu: gameSettingsMenu,
     log,
   };
-  let running: Awaited<ReturnType<typeof createHub>>;
-  try {
-    running = await startHub(hubOptions);
-  } catch (error) {
-    // A broken pack must not leave the player with nothing: explain, then use the example.
-    log(`could not open the pack: ${String(error)}`);
-    dialog.showErrorBox(
-      'Could not open the content pack',
-      `${String(error).slice(0, 600)}\n\nUsing the example pack instead.`,
-    );
-    running = await startHub({ ...hubOptions, packDir: bundledPack });
-  }
-  openReport = () =>
-    void showReport(running).catch((error) => {
-      log(`report failed: ${String(error)}`);
-      dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
-    });
-  registerSettingsHandlers();
-  openWeekly = () =>
-    void showWeekly(running).catch((error) => log(`weekly summary failed: ${String(error)}`));
-  // Once a week, the summary opens by itself (when there was something to show).
-  if (weeklyDue()) {
-    void showWeekly(running, true).catch((error) => log(`weekly summary failed: ${String(error)}`));
-  }
-  // Phones: off until the player connects one; on at start if a phone was paired before.
-  phones = new PhoneGateway({ hub: running.hub, log });
-  if (phones.pairedPhones > 0) {
-    await phones.start().catch((error) => log(`phones: could not start (${String(error)})`));
-  }
-  createTray(running.manifest.title, settings.preset, running.manifest.language);
-  homeInfo = {
-    language: running.manifest.language,
-    pack: { title: running.manifest.title, questions: running.questions },
-    preset: settings.preset,
-  };
-  registerHomeHandlers();
-  if (settings.showWindowOnStart && !process.argv.includes('--background')) openHome();
-
-  const overlay = createOverlay();
-  overlay.webContents.once('did-finish-load', () => {
-    overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
-    overlay.webContents.setZoomFactor(settings.textScale);
-    overlay.webContents.send(IPC.display, {
-      highContrast: settings.highContrast,
-      reduceMotion: settings.reduceMotion,
-      feedbackSeconds: settings.feedbackSeconds,
-      feedbackVolume: settings.feedbackVolume,
-    });
-    connectClient(running.hub.port, running.hub.token, overlay);
-  });
-  ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
-  ipcMain.on(IPC.keyboard, (_e, on: boolean) => setKeyboard(overlay, on));
-  globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
-  toggleXp = () => overlay.webContents.send(IPC.toggleXpBadge);
-  globalShortcut.register('CommandOrControl+Shift+H', () => toggleXp());
-  log('overlay ready. Ctrl+Shift+Q quits, Ctrl+Shift+H hides or shows the XP badge.');
-
-  app.on('will-quit', () => {
-    globalShortcut.unregisterAll();
-    void running.stop();
-  });
-});
-
-app.on('window-all-closed', () => app.quit());
-
-type StartOptions = Omit<Parameters<typeof createHub>[0], 'port'>;
+}
 
 /** Starts the hub on the usual port, or on a free one if another program uses it. */
 async function startHub(options: StartOptions) {

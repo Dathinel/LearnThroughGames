@@ -74,7 +74,7 @@ export interface EngineOptions {
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
-  studyBreak?: StudyBreakOptions;
+  studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
   hints?: number;
   /** The pack's facts, for facts shown while loading. */
@@ -114,8 +114,14 @@ interface ActiveChallenge {
   hintsUsed: number;
 }
 
+/** The options that can change while the engine runs (settings applied without a restart). */
+export type LiveEngineOptions = Pick<
+  EngineOptions,
+  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+>;
+
 export class Engine {
-  readonly #options: EngineOptions;
+  #options: EngineOptions;
   readonly #scheduler: QuestionScheduler;
   readonly #clock: () => Date;
   readonly #newId: () => string;
@@ -151,6 +157,20 @@ export class Engine {
     this.#newId = options.newId ?? (() => crypto.randomUUID());
   }
 
+  /**
+   * Applies new settings while running: moments, rewards, hints, time limit, daily goal, study
+   * breaks, voice. A question already on screen keeps the rules it was asked with. A study break
+   * in progress ends if breaks were turned off.
+   */
+  reconfigure(changes: Partial<LiveEngineOptions>): Outbound[] {
+    // Ends a running study break (with the old rules) when breaks are turned off.
+    const out =
+      this.#break && 'studyBreak' in changes && !changes.studyBreak ? this.#endBreak() : [];
+    this.#options = { ...this.#options, ...changes };
+    out.push({ to: 'clients', message: this.state() });
+    return out;
+  }
+
   /** Whether this game should get questions to show in its own UI. */
   showsChallenges(hello: GameHello): boolean {
     return (this.#options.inGameQuestions ?? true) && hello.capabilities.surface !== undefined;
@@ -168,6 +188,7 @@ export class Engine {
         gameName: g.hello.game.name,
         effects: [...g.effects],
         showsChallenges: this.showsChallenges(g.hello),
+        playing: g.playing,
       })),
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,
@@ -211,9 +232,12 @@ export class Engine {
     if (this.#seenEvents.length > 200) this.#seenEvents.shift();
 
     const game = this.#games.get(integrationId);
-    if (game && event.name === 'play.started') game.playing = true;
-    if (game && event.name === 'play.stopped') game.playing = false;
     const out: Outbound[] = [];
+    if (game && (event.name === 'play.started' || event.name === 'play.stopped')) {
+      game.playing = event.name === 'play.started';
+      // Screens learn it at once (the companion greets the player when a save loads).
+      out.push({ to: 'clients', message: this.state() });
+    }
     const now = this.#clock();
     this.#dropStale(now);
     for (const mechanic of this.#options.mechanics) {

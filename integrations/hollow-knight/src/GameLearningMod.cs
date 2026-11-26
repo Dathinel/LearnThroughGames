@@ -28,7 +28,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
     {
         Instance = this;
         _hub = new HubConnection(
-            effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore },
+            effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore, Effects.SoulGrant, Effects.ShieldGrant },
             events: new[] { "play.started", "play.stopped", "player.died", "player.rested", "area.entered", "boss.started", "loading.started", "npc.talked" },
             log: Log,
             version: GetVersion());
@@ -44,6 +44,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
         Object.DontDestroyOnLoad(runner);
         runner.AddComponent<MainThreadPump>().Init(_hub, Log);
         runner.AddComponent<QuestionCard>().Init(_hub, Log);
+        runner.AddComponent<Shield>();
 
         _hub.Start();
         Log("Game Learning loaded; looking for the hub.");

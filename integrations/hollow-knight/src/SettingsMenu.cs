@@ -60,6 +60,7 @@ internal static class SettingsMenu
         Numbers("answerSeconds", "Time to answer", "Running out counts as wrong", new[] { 0, 10, 15, 20, 30, 45, 60 }, "No limit", " s"),
         Numbers("currencyReward", "Geo per right answer", "", new[] { 10, 20, 30, 50, 75, 100, 150 }),
         OnOff("rewardsInGame", "Rewards in the game", "Off: only XP in the app"),
+        OnOff("companionPowers", "Companion's powers", "Soul and a short shield for right answers"),
         OnOff("knowledgeBonus", "Knowledge bonus", "More Geo for answer streaks and what you know well"),
         OnOff("factsOnLoading", "Facts while loading", "A short fact between rooms"),
         Choice("npcFacts", "Facts when talking to NPCs", "", ("off", "Never"), ("sometimes", "Sometimes"), ("often", "Often")),
@@ -76,6 +77,7 @@ internal static class SettingsMenu
             Values = new JToken[] { 0.8, 1.0, 1.2, 1.5, 2.0 }, Labels = new[] { "Small", "Normal", "Large", "Larger", "Largest" },
         },
         OnOff("highContrast", "High contrast", "Solid black cards, white text, a bright highlight"),
+        OnOff("sounds", "Answer sounds", "A short sound for right and wrong answers (played by the app)"),
         Numbers("feedbackSeconds", "Time to read the answer", "How long the answer stays on screen", new[] { 5, 8, 12, 20, 30 }, null, " s"),
     };
 

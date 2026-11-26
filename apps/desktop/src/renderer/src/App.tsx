@@ -10,10 +10,24 @@ import type {
   StateMessage,
   StudyBreakMessage,
 } from '@game-learning/protocol';
+import {
+  BookOpen,
+  CalendarDays,
+  CircleCheck,
+  Flame,
+  Gift,
+  Lightbulb,
+  Star,
+  Timer,
+  Volume2,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DisplaySettings, OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
+import { Companion } from './Companion.tsx';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
+import { playSound } from './sounds.ts';
+import { useCompanion } from './useCompanion.ts';
 
 declare global {
   interface Window {
@@ -27,9 +41,9 @@ declare global {
 }
 
 const bridge = window.gameLearning;
+/** A stable function (props through contextBridge may be new objects on every access). */
+const onHubMessage = (listener: (message: HubToClient) => void) => bridge.onMessage(listener);
 const FEEDBACK_SECONDS = 8;
-const correctSound = new URL('./sounds/confirmation_001.ogg?no-inline', import.meta.url).href;
-const incorrectSound = new URL('./sounds/error_002.ogg?no-inline', import.meta.url).href;
 /** More time to read when a lesson snippet is shown. */
 const LEARN_MORE_SECONDS = 25;
 const FACT_SECONDS = 8;
@@ -58,9 +72,18 @@ export function App() {
     highContrast: false,
     reduceMotion: false,
     feedbackSeconds: FEEDBACK_SECONDS,
-    feedbackVolume: 0.4,
+    soundVolume: 0,
+    companion: false,
   });
   useEffect(() => bridge.onDisplay(setDisplay), []);
+  // The message listener is set up once; it reads the current volume through a ref.
+  const soundVolume = useRef(0);
+  soundVolume.current = display.soundVolume;
+  const buddy = useCompanion(onHubMessage, {
+    enabled: display.companion,
+    reduceMotion: display.reduceMotion,
+    questionOnScreen: card !== undefined,
+  });
 
   // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
   // the way and only reads the question aloud: the game cannot play the pack's audio.
@@ -109,11 +132,16 @@ export function App() {
           );
         }
         if (message.type === 'feedback') {
-          if (display.feedbackVolume > 0) {
-            const sound = new Audio(message.correct ? correctSound : incorrectSound);
-            sound.volume = display.feedbackVolume;
-            void sound.play().catch(() => {});
-          }
+          // Stop reading the question once it is answered, so the voice never talks over the
+          // feedback or the next question.
+          voice.current?.pause();
+          voice.current = null;
+          playSound(message.correct ? 'correct' : 'wrong', soundVolume.current);
+        }
+        if (message.type === 'reward' && message.status === 'applied') {
+          playSound('reward', soundVolume.current);
+        }
+        if (message.type === 'feedback') {
           setCard((c) =>
             c?.kind === 'challenge' && c.challenge.id === message.challengeId
               ? { kind: 'feedback', challenge: c.challenge, feedback: message, rewards: [] }
@@ -128,7 +156,7 @@ export function App() {
           );
         }
       }),
-    [display.feedbackVolume],
+    [],
   );
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
@@ -199,12 +227,22 @@ export function App() {
     >
       {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
         <div className="hud">
-          ⭐ {state.xp} {t(language, 'xp')}
-          {state.streak > 1 && ` · 🔥 ${state.streak} ${t(language, 'streak')}`}
-          {state.today &&
-            ` · 📅 ${Math.min(state.today.answered, state.today.goal)}/${state.today.goal}${
-              state.today.answered >= state.today.goal ? ' ✓' : ''
-            }`}
+          <Star size="1em" aria-hidden className="icon" /> {state.xp} {t(language, 'xp')}
+          {state.streak > 1 && (
+            <>
+              {' · '}
+              <Flame size="1em" aria-hidden className="icon" /> {state.streak}{' '}
+              {t(language, 'streak')}
+            </>
+          )}
+          {state.today && (
+            <>
+              {' · '}
+              <CalendarDays size="1em" aria-hidden className="icon" />{' '}
+              {Math.min(state.today.answered, state.today.goal)}/{state.today.goal}
+              {state.today.answered >= state.today.goal ? ' ✓' : ''}
+            </>
+          )}
         </div>
       )}
       {studyBreak && (
@@ -231,16 +269,29 @@ export function App() {
           </div>
         </div>
       )}
-      {fact && !card && (
+      {buddy.visible && (
+        <Companion
+          mood={buddy.mood}
+          costume={buddy.costume}
+          entrance={buddy.entrance}
+          line={buddy.line}
+          intro={buddy.intro}
+          rtl={isRtl(buddy.language)}
+        />
+      )}
+      {/* The companion tells the fact in its bubble when it is on screen; else the banner. */}
+      {fact && !card && !(buddy.visible && buddy.factId === fact.id) && (
         <div className="fact enter">
-          💡 {fact.text}
+          <Lightbulb size="1em" aria-hidden className="icon" /> {fact.text}
           {fact.source && <small> · {fact.source}</small>}
         </div>
       )}
       {card?.kind === 'lesson' && (
         <div className="card enter">
           <div className="reason">{reasonText(language, card.lesson.reason)}</div>
-          <div className="prompt">📖 {card.lesson.title}</div>
+          <div className="prompt">
+            <BookOpen size="1em" aria-hidden className="icon" /> {card.lesson.title}
+          </div>
           <Markdown text={card.lesson.body} />
           <div className="footer">
             <span />
@@ -365,14 +416,16 @@ function ChallengeCard(props: {
             aria-label={t(lang, 'listen')}
             title={t(lang, 'listen')}
           >
-            🔊
+            <Volume2 size="1em" aria-hidden className="icon" />
           </button>
         )}
       </div>
       {challenge.timeLimitSeconds !== undefined && left !== undefined && (
         <div className="timer">
           <div style={{ width: `${(100 * left) / challenge.timeLimitSeconds}%` }} />
-          <span>⏱ {left}</span>
+          <span>
+            <Timer size="1em" aria-hidden className="icon" /> {left}
+          </span>
         </div>
       )}
       <div className="prompt">{challenge.view.prompt}</div>
@@ -411,13 +464,15 @@ function ChallengeCard(props: {
       )}
       {props.hint?.text && (
         <div className="hint-box">
-          💡 {props.hint.title && <strong>{props.hint.title}: </strong>}
+          <Lightbulb size="1em" aria-hidden className="icon" />{' '}
+          {props.hint.title && <strong>{props.hint.title}: </strong>}
           <Markdown text={props.hint.text} />
         </div>
       )}
       <div className="footer">
         <span className="offer">
-          🎁 {challenge.offer.map((o) => `${o.amount} ${t(lang, o.name)}`).join(' + ')}
+          <Gift size="1em" aria-hidden className="icon" />{' '}
+          {challenge.offer.map((o) => `${o.amount} ${t(lang, o.name)}`).join(' + ')}
         </span>
         {hintsLeft > 0 && (
           <button
@@ -426,7 +481,8 @@ function ChallengeCard(props: {
             onClick={props.onHint}
             title={t(lang, 'hintCost')}
           >
-            💡 {t(lang, 'hint')} (H) · {hintsLeft}
+            <Lightbulb size="1em" aria-hidden className="icon" /> {t(lang, 'hint')} (H) ·{' '}
+            {hintsLeft}
           </button>
         )}
         <button type="button" className="later" onClick={props.onLater}>
@@ -452,11 +508,19 @@ function FeedbackCard(props: {
   return (
     <div className={`card enter ${feedback.correct ? 'good' : 'bad'}`}>
       <div className="verdict">
-        {feedback.correct
-          ? `✅ ${t(lang, 'correct')}`
-          : feedback.timedOut
-            ? `⏱ ${t(lang, 'timeUp')}`
-            : `💡 ${t(lang, 'wrong')}`}
+        {feedback.correct ? (
+          <>
+            <CircleCheck size="1em" aria-hidden className="icon" /> {t(lang, 'correct')}
+          </>
+        ) : feedback.timedOut ? (
+          <>
+            <Timer size="1em" aria-hidden className="icon" /> {t(lang, 'timeUp')}
+          </>
+        ) : (
+          <>
+            <Lightbulb size="1em" aria-hidden className="icon" /> {t(lang, 'wrong')}
+          </>
+        )}
       </div>
       {!feedback.correct && right && (
         <div className="right-answer">
@@ -467,7 +531,8 @@ function FeedbackCard(props: {
       {feedback.learnMore && (
         <div className="learn-more">
           <div className="learn-more-title">
-            📖 {t(lang, 'learnMore')}: {feedback.learnMore.title}
+            <BookOpen size="1em" aria-hidden className="icon" /> {t(lang, 'learnMore')}:{' '}
+            {feedback.learnMore.title}
           </div>
           <Markdown text={feedback.learnMore.body} />
         </div>

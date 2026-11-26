@@ -47,6 +47,17 @@ Then open a Pull Request on GitHub. Small pull requests are best: one task per P
 
 ## 4. Try the app without the game
 
+**End-to-end tests** launch the real desktop app and click through it (Playwright, with a separate config folder, so your own settings are safe):
+
+```sh
+pnpm --filter @game-learning/desktop build
+pnpm --filter @game-learning/desktop e2e
+```
+
+They also run in CI on Windows.
+
+The mod's Arabic text shaping has C# tests that need no game: `dotnet test integrations/hollow-knight/tests` (.NET 10 SDK).
+
 You can test everything with the **simulator**, a fake game:
 
 ```sh
@@ -71,6 +82,10 @@ See the table in [README.md](README.md) and the design in [docs/ARCHITECTURE.md]
 - Never commit API keys, `.env` files, or copyrighted books. Private study material belongs in `content/private/`, which git ignores.
 - Code is Apache-2.0. By contributing you agree your contribution uses the same license.
 - Follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately (see [SECURITY.md](SECURITY.md)).
+
+## Translate the app
+
+All player-facing text is in `packages/locales/src/` (one JSON file per language). To fix a word, edit `ar.json` or `en.json`. To add a language, copy `en.json` (for example to `fr.json`), translate the values (keep the keys and the `{placeholders}`), and add it to `LOCALES` in `packages/locales/src/index.ts`. `pnpm test` checks that every language has the same keys and placeholders. No coding needed beyond that one line. (The Hollow Knight mod's few words are still in `QuestionCard.cs`.)
 
 ## Quality checklist
 

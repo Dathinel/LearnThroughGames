@@ -33,3 +33,8 @@ content/**/audio/
 # Installer output
 apps/desktop/dist/
 .turbo/
+apps/desktop/test-results/
+apps/desktop/playwright-report/
+
+# Claude Code local worktrees and state
+.claude/

@@ -18,6 +18,8 @@ export const Settings = z.object({
   preset: z.string().min(1).max(60).default('gentle'),
   /** Content pack folder to study. */
   packDir: z.string().optional(),
+  /** Language of the app's windows and menus; "auto" follows the content pack's language. */
+  uiLanguage: z.enum(['auto', 'ar', 'en']).default('auto'),
   /** Seconds between two questions after deaths. */
   cooldownSeconds: z.number().min(0).max(3600).default(30),
   /** When to ask: after a death. */
@@ -39,11 +41,19 @@ export const Settings = z.object({
   knowledgeBonus: z.boolean().default(false),
   /** Give rewards inside the game. When false, only XP in the companion. */
   rewardsInGame: z.boolean().default(true),
+  /** The companion's powers for right answers, in games that support them (Hollow Knight: soul and a shield). */
+  companionPowers: z.boolean().default(true),
   /**
    * When to show the small XP badge: "always", "with-questions" (only while a question is on
    * screen) or "never". Ctrl+Shift+H hides or shows it at any time.
    */
   xpBadge: z.enum(['always', 'with-questions', 'never']).default('always'),
+  /** The companion character: it presents questions and cheers you on (docs/COMPANION.md). */
+  companion: z.boolean().default(true),
+  /** Short sounds for right and wrong answers and rewards. */
+  sounds: z.boolean().default(true),
+  /** Volume of those sounds, 0 to 1. */
+  soundVolume: z.number().min(0).max(1).default(0.6),
   /** Read questions aloud when the pack has audio files. */
   voice: z.boolean().default(true),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
@@ -80,15 +90,23 @@ export const Settings = z.object({
   factsOnLoading: z.boolean().default(true),
   /** Open the main window when the app starts (off: it waits next to the clock). */
   showWindowOnStart: z.boolean().default(true),
+  /**
+   * Download new versions from GitHub Releases in the background; they install when the app
+   * quits (or with "Restart to update"). Sends no player data.
+   */
+  autoUpdate: z.boolean().default(true),
   // Accessibility (textScale above too).
   /** Stronger colours: solid dark cards, white text, a bright highlight. */
   highContrast: z.boolean().default(false),
   /** No sliding or fading cards. */
   reduceMotion: z.boolean().default(false),
+  /**
+   * A font made for easy reading (Atkinson Hyperlegible) for Latin letters in the app's windows;
+   * Arabic keeps Noto Sans Arabic.
+   */
+  readableFont: z.boolean().default(false),
   /** How long the answer stays on screen after answering, in seconds. */
   feedbackSeconds: z.number().int().min(3).max(60).default(8),
-  /** Answer feedback volume. Zero mutes feedback independently of question narration. */
-  feedbackVolume: z.number().min(0).max(1).default(0.4),
   /**
    * Settings for one game only, by game id (e.g. "hollow-knight"): any of the settings above.
    * With its own `preset`, a game starts from that template; otherwise from the main settings.

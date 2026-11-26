@@ -74,6 +74,10 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private bool _paused;
     private float _timeScaleBefore = 1f;
+    // Whether the Knight accepted input before the card paused the game. At a bench (and in
+    // cutscenes) the game itself has taken input away; giving it back there would let the Knight
+    // move while still sitting.
+    private bool _inputWasAccepted = true;
 
     private Texture2D? _panel;
     private Texture2D? _highlight;
@@ -376,6 +380,7 @@ internal sealed class QuestionCard : MonoBehaviour
         _paused = true;
         _timeScaleBefore = Time.timeScale > 0 ? Time.timeScale : 1f;
         Time.timeScale = 0f;
+        _inputWasAccepted = HeroController.instance == null || HeroController.instance.acceptingInput;
         try { HeroController.instance?.IgnoreInput(); } catch (Exception e) { _log($"IgnoreInput failed: {e.Message}"); }
     }
 
@@ -390,6 +395,7 @@ internal sealed class QuestionCard : MonoBehaviour
         if (!_paused) return;
         _paused = false;
         Time.timeScale = _timeScaleBefore;
+        if (!_inputWasAccepted) return;
         try { HeroController.instance?.AcceptInput(); } catch (Exception e) { _log($"AcceptInput failed: {e.Message}"); }
     }
 
