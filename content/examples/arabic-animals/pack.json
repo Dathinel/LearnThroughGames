@@ -1,0 +1,24 @@
+{
+  "formatVersion": 1,
+  "id": "example-ar-amazing-animals",
+  "title": "مثال: عالم الحيوان المدهش (من ملاحظات)",
+  "language": "ar",
+  "subject": "science",
+  "audience": { "ageRange": "8+" },
+  "source": {
+    "title": "ملاحظات كُتبت لهذا المشروع كمثال",
+    "file": "notes.md"
+  },
+  "license": "CC-BY-SA-4.0",
+  "units": [
+    {
+      "id": "u1",
+      "title": "عالم الحيوان المدهش",
+      "lessons": [
+        { "id": "u1-l1", "title": "عجائب البحر", "pages": [1, 2] },
+        { "id": "u1-l2", "title": "الطيور والحشرات", "pages": [3, 4] },
+        { "id": "u1-l3", "title": "حيوانات البر والصحراء", "pages": [5, 5] }
+      ]
+    }
+  ]
+}
