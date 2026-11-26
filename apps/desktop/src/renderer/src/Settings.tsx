@@ -35,6 +35,7 @@ const FIELD_GROUP: Record<string, string> = {
   lessonAtBench: 'when',
   currencyReward: 'rewards',
   rewardsInGame: 'rewards',
+  companionPowers: 'rewards',
   knowledgeBonus: 'rewards',
   studyBreakEveryMinutes: 'break',
   studyBreakUnlock: 'break',

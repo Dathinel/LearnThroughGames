@@ -27,6 +27,7 @@
     <Reference Include="Assembly-CSharp" HintPath="$(HollowKnightManaged)\Assembly-CSharp.dll" Private="false" />
     <Reference Include="MMHOOK_Assembly-CSharp" HintPath="$(HollowKnightManaged)\MMHOOK_Assembly-CSharp.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(HollowKnightManaged)\UnityEngine.dll" Private="false" />
+    <Reference Include="PlayMaker" HintPath="$(HollowKnightManaged)\PlayMaker.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(HollowKnightManaged)\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="Newtonsoft.Json" HintPath="$(HollowKnightManaged)\Newtonsoft.Json.dll" Private="false" />
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(HollowKnightManaged)\UnityEngine.IMGUIModule.dll" Private="false" />

@@ -41,7 +41,9 @@
     "undo": "Undo",
     "orderHint": "Click the items in the right order (or press their numbers)",
     "matchHint": "Choose its partner",
-    "typeKeys": "Type, then press Enter"
+    "typeKeys": "Type, then press Enter",
+    "hollow-knight:soul.grant": "soul",
+    "hollow-knight:shield": "seconds of shield"
   },
   "home": {
     "player": "Player",
@@ -134,7 +136,8 @@
       "sounds": "Sounds for right and wrong answers",
       "soundVolume": "Sound volume (0 to 1)",
       "companion": "Show the companion",
-      "uiLanguage": "App language"
+      "uiLanguage": "App language",
+      "companionPowers": "Companion's powers: soul and a short shield for right answers"
     },
     "groups": {
       "play": "How to play",

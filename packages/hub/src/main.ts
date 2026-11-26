@@ -29,6 +29,7 @@ const running = await createHub({
     values.cooldown === undefined ? settings.cooldownSeconds : Number(values.cooldown),
   currencyReward: settings.currencyReward,
   rewardsInGame: settings.rewardsInGame,
+  companionPowers: settings.companionPowers,
   log,
 });
 log(`hub: studying "${running.manifest.title}" (${running.questions} questions)`);

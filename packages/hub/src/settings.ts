@@ -41,6 +41,8 @@ export const Settings = z.object({
   knowledgeBonus: z.boolean().default(false),
   /** Give rewards inside the game. When false, only XP in the companion. */
   rewardsInGame: z.boolean().default(true),
+  /** The companion's powers for right answers, in games that support them (Hollow Knight: soul and a shield). */
+  companionPowers: z.boolean().default(true),
   /**
    * When to show the small XP badge: "always", "with-questions" (only while a question is on
    * screen) or "never". Ctrl+Shift+H hides or shows it at any time.
