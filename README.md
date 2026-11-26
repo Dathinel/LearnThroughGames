@@ -1,170 +1,104 @@
-# Game Learning (working name)
+# Game Learning
 
-An early, experimental open-source project: make the games people already play part of what they learn.
+[![CI](https://github.com/Mohammed-Hashim18/LearnThroughGames/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohammed-Hashim18/LearnThroughGames/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Mohammed-Hashim18/LearnThroughGames?include_prereleases)](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-You keep playing your game (Hollow Knight first; Minecraft, Terraria… later). A companion turns your own study material into short challenges and brings them in at good moments, such as after a death. Correct answers earn rewards: XP in the companion, and in-game rewards (like Geo) where the game integration supports them.
+**Study inside the games you already play.** Keep playing your game (Hollow Knight first). At natural moments, such as after a death or at a bench, a short challenge from **your own study material** appears inside the game. Right answers help you play: Geo, soul, a short shield. A small companion character cheers you on.
 
-**Status:** first prototype. Hollow Knight death → question on an overlay → answer → feedback → reward.
+**تعلّم وأنت تلعب:** تبقى في لعبتك المفضلة، وتظهر لك أسئلة ودروس قصيرة من مادتك الدراسية في لحظات طبيعية، والإجابة الصحيحة تساعدك في اللعب. يدعم العربية والإنجليزية.
 
-- **Roadmap (V1 / V2 / V3 and phases):** [docs/ROADMAP.md](docs/ROADMAP.md)
-- **Want to help?** [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/Mohammed-Hashim18/LearnThroughGames/labels/good%20first%20issue)
+> **Status:** early prototype (0.2, pre-release). Built in the open; feedback and contributions welcome.
 
-| Doc                                         | What it covers                                            |
-| ------------------------------------------- | --------------------------------------------------------- |
-| [BRIEF.md](docs/BRIEF.md)                   | The original concept                                      |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md)     | How the parts fit together                                |
-| [PROTOCOL.md](docs/PROTOCOL.md)             | How a game mod talks to the hub (for integration authors) |
-| [CONTENT-FORMAT.md](docs/CONTENT-FORMAT.md) | How study material is stored                              |
-| [IDEAS.md](docs/IDEAS.md)                   | Every idea, scored and placed in V1, V2 or V3             |
-| [PRIVACY.md](docs/PRIVACY.md)               | What stays on the PC and what is sent                     |
-| [PLAYTEST-GUIDE.md](docs/PLAYTEST-GUIDE.md) | How to test a session and give feedback (5 minutes)       |
-| [TESTING-STATUS.md](docs/TESTING-STATUS.md) | What was tried in real use, and what still needs testing  |
-| [PLATFORMS.md](docs/PLATFORMS.md)           | PC today; how consoles and phones can be added later      |
-| [adr/](docs/adr/)                           | Big decisions and why                                     |
+## How it works
 
-## How it fits together
+1. **Bring your material:** a book (PDF), your notes, or flashcards (Anki, Quizlet, CSV).
+2. **AI makes a content pack:** facts, short lessons, questions of five types and a voice, each step checked by a second AI ([how](docs/CONTENT-FORMAT.md)).
+3. **Play:** the app runs next to your game and brings the right question at the right moment. Spaced repetition decides what to review. Everything works offline during play ([privacy](docs/PRIVACY.md)).
 
-```
-Hollow Knight mod (C#) ──┐                       ┌── Overlay (Electron)
-Simulator (fake game) ───┼── Game Protocol ── Hub ┤
-Other games (later) ─────┘   (WebSocket)          └── Other screens (later)
-```
+## Features
 
-| Folder                       | What                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `packages/protocol`          | The wire protocol (zod schemas + JSON Schema in `schema/`). The public contract for integrations.       |
-| `packages/core`              | Engine with no IO: mechanics (when to ask), question choice (FSRS spaced repetition), grading, rewards. |
-| `packages/hub`               | Local WebSocket service that runs the engine. Writes a discovery file so games can find it.             |
-| `packages/locales`           | All player-facing text: one JSON file per language (`ar.json`, `en.json`).                              |
-| `packages/content`           | Content pack format: facts, lessons, questions.                                                         |
-| `apps/desktop`               | Electron overlay that shows questions on top of the game.                                               |
-| `apps/pipeline`              | CLI that turns a book into a content pack.                                                              |
-| `integrations/hollow-knight` | Hollow Knight Modding API mod.                                                                          |
-| `integrations/simulator`     | A fake game, so you can develop without owning one.                                                     |
+✅ tried in real play · 🧪 built and tested automatically, waiting for a real play-test · 🗺️ planned ([details](docs/TESTING-STATUS.md))
 
-## Install (players)
+| Area          | Feature                                                                              | Status |
+| ------------- | ------------------------------------------------------------------------------------ | ------ |
+| **Moments**   | Question after a death, with an in-game reward                                       | ✅     |
+|               | At benches (with a short lesson), new areas, before bosses, every N minutes, warm-up | 🧪     |
+|               | "Did you know" facts while loading and when talking to characters                    | 🧪     |
+|               | Study breaks: the game pauses until you answer enough                                | 🧪     |
+| **Questions** | Multiple choice, true/false                                                          | ✅     |
+|               | Typed answers, ordering, matching; hints; time limit                                 | 🧪     |
+|               | Read aloud (Arabic and English voices)                                               | ✅     |
+|               | Answer by voice                                                                      | 🗺️     |
+| **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks               | 🧪     |
+|               | Powers: soul and a short shield for right answers                                    | 🧪     |
+|               | Fights beside you after a streak                                                     | 🗺️     |
+| **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                        | ✅     |
+|               | Import Anki, Quizlet, CSV (no AI needed)                                             | 🧪     |
+|               | Example packs: Arabic (amazing animals), English (solar system, water cycle)         | ✅     |
+| **App**       | Windows installer, auto-update, Arabic / English switch                              | ✅     |
+|               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
+|               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
+|               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
+| **Games**     | Hollow Knight (mod)                                                                  | ✅     |
+|               | A free game anyone can try, more games                                               | 🗺️     |
 
-1. Download `GameLearning-Setup-<version>.exe` from [Releases](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases) and run it. Windows may warn that the app is from an unknown publisher (it is not code-signed yet): choose **More info → Run anyway**.
-2. Start **Game Learning**. Its main window opens: game status, XP, player, template, and buttons for settings, progress, phone and the content pack. A ⭐ icon also appears in the tray (bottom right): left-click it to open the window again, right-click for a quick menu. Closing the window keeps the app running next to your game (turn off **Open the main window when the app starts** in settings if you prefer it to wait quietly). It starts with a small example pack.
-3. To study your own material, click **Choose content pack** in the main window and pick the pack folder (the one with `pack.json`).
-4. For Hollow Knight, also download `GameLearning-HollowKnight-<version>.zip` and follow [the mod guide](integrations/hollow-knight/README.md). Since 0.2.0 the questions appear inside the game, so full screen and controllers work.
+## Try it
 
-Tray menu: choose pack, open settings, open the log (useful when something goes wrong), hide/show XP, quit.
+1. Download **`GameLearning-Setup-<version>.exe`** from [Releases](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases) and run it. Windows may say "unknown publisher" (not code-signed yet): **More info → Run anyway**.
+2. The main window opens with an example pack. Pick **العربية** or **English** at the top.
+3. **Hollow Knight:** also download `GameLearning-HollowKnight-<version>.zip` and follow the [mod guide](integrations/hollow-knight/README.md). Use **borderless window** mode to see the companion.
+4. Your own material: **Choose content pack** in the main window. Everything else is in the [user guide](docs/USER-GUIDE.md).
 
-**Testing for us?** Follow the [play-test guide](docs/PLAYTEST-GUIDE.md) and fill in the [feedback form](https://github.com/Mohammed-Hashim18/LearnThroughGames/issues/new?template=playtest.yml).
+Testing for us? Follow the [play-test guide](docs/PLAYTEST-GUIDE.md) and fill in the [feedback form](https://github.com/Mohammed-Hashim18/LearnThroughGames/issues/new?template=playtest.yml).
 
-## Build the installer (developers)
+## For developers
 
-```sh
-pnpm --filter @game-learning/desktop dist   # → apps/desktop/dist/GameLearning-Setup-<version>.exe
-```
-
-## Run it
-
-Needs Node 24+, pnpm 10, and for the Hollow Knight mod the .NET SDK and the Hollow Knight Modding API (e.g. via Lumafly).
+Needs Node 24+, pnpm 10; for the Hollow Knight mod, the .NET SDK and the Hollow Knight Modding API (e.g. via Lumafly).
 
 ```sh
 pnpm install
-pnpm test                 # unit + end-to-end hub tests
-pnpm mod:install          # build the Hollow Knight mod into the game's Mods folder
-pnpm app                  # start the overlay (it starts the hub)
+pnpm test          # unit and end-to-end tests
+pnpm app           # start the app (it starts the hub)
+pnpm sim           # no game? a fake one: press d to "die"
+pnpm mod:install   # build the Hollow Knight mod into the game's Mods folder
+pnpm pipeline all -p <pack>   # book or notes → content pack (needs a Gemini key in .env)
 ```
 
-Then start Hollow Knight in **windowed or borderless** mode (the overlay cannot draw over exclusive fullscreen). Die, and a question appears. Answer with the number keys or by clicking. `Ctrl+Shift+Q` closes the overlay.
-
-Without the game: run `pnpm sim` in a second terminal and press `d` to "die".
-
-## Import flashcards (Anki, Quizlet, CSV)
-
-Already have cards? Turn them into a pack without any AI:
-
-```sh
-pnpm import-deck my-deck.apkg --out packs/spanish          # Anki export (.apkg)
-pnpm import-deck words.csv --out packs/words --typed       # CSV/TSV: question, answer[, deck]
+```
+Hollow Knight mod (C#) ──┐                       ┌── App window and overlay (Electron)
+Simulator (fake game) ───┼── Game Protocol ── Hub ┤
+Other games (later) ─────┘   (WebSocket)          └── Phone (answer pad)
 ```
 
-Each card becomes a fact and a question: multiple choice (wrong choices come from other cards in the deck), or a typed answer with `--typed` and for Anki cloze cards. Each deck becomes a unit. Quizlet's export (term TAB definition) works as is. Media (pictures, sounds) are not imported; `pnpm pipeline audio -p <pack>` can add voice.
+| Folder                       | What                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `packages/protocol`          | The wire protocol (zod schemas + JSON Schema). The public contract for integrations. |
+| `packages/core`              | The engine, no IO: when to ask, which question (FSRS), grading, rewards.             |
+| `packages/hub`               | Local WebSocket service that runs the engine.                                        |
+| `packages/locales`           | All player-facing text: `ar.json`, `en.json`.                                        |
+| `packages/content`           | Content pack format: facts, lessons, questions.                                      |
+| `apps/desktop`               | Electron app: main window, overlay, companion, settings.                             |
+| `apps/pipeline`              | CLI that turns a book or notes into a content pack.                                  |
+| `integrations/hollow-knight` | Hollow Knight Modding API mod.                                                       |
+| `integrations/simulator`     | A fake game, to develop without owning one.                                          |
 
-## Weekly summary
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/Mohammed-Hashim18/LearnThroughGames/labels/good%20first%20issue). Build the installer: `pnpm --filter @game-learning/desktop dist` ([releasing](docs/RELEASING.md)).
 
-Once a week the app opens a short summary by itself (tray icon → **Weekly summary…** any time): answers and accuracy, minutes played, days played, days with the daily goal met, facts learned this week and facts to practise next. It stays on this PC.
+## Docs
 
-## Phone as an answer pad
-
-Tray icon → **Phone as answer pad → Connect a phone…** shows a QR code. Scan it with a phone on the same Wi-Fi: questions then also appear on the phone, and you can answer there (handy from the sofa, or when the game is in full screen). Each phone gets its own key; **Forget all phones** removes them. Details: [docs/PLATFORMS.md](docs/PLATFORMS.md#lan-pairing-built-phone-as-an-answer-pad).
-
-## Progress report
-
-See what was learned, fact by fact: **strong** (remembered over time), **learning**, **weak** (last answer wrong or under 60% right) and **not seen**.
-
-```sh
-pnpm report                      # the pack the app studies (from settings.json)
-pnpm report --pack <dir> --all   # also list learning and strong facts
-pnpm report --json               # for other tools
-```
-
-## Settings
-
-Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving restarts the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.
-
-**Parent lock:** in the settings window, **Lock with a PIN** (4 to 8 digits). Then the settings, templates, players, content pack and phones can only be changed after entering the PIN. It is a soft lock: someone who can edit files on the PC can still change `settings.json` by hand.
-
-**Players (profiles):** tray icon → **Player** switches between people sharing the PC; each has their own settings and progress. Add or rename players in the settings window.
-
-The easiest way is a **template** for your goal (in the settings window, or tray icon → **Template**), then change any single setting. Values written in the file win over the template.
-
-| Template (`preset`)              | For                                                                     |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| `gentle`: Learn while having fun | The default: questions after deaths and at benches, facts while loading |
-| `student`: Serious study         | + warm-up, a short lesson at benches, new areas, every 10 minutes       |
-| `exam`: Exam prep                | + before bosses, every 5 minutes, a 5-question warm-up                  |
-| `language`: Language practice    | Frequent short questions with voice, words while loading                |
-| `child`: Child (calm)            | Fewer questions, bigger rewards, bigger text, no timer                  |
-| `challenge`                      | Before bosses and in new areas, smaller rewards                         |
-| `hardcore`                       | Everything on, no wait between questions                                |
-
-**Your own templates:** save your settings as a template in the settings window, export it as a file, and import one someone shared (a teacher with a class).
-
-More settings (time limits, penalties, typed answers) will join the presets as they are built ([ADR 0008](docs/adr/0008-everything-configurable.md)).
-
-| Setting                  | Default         | What it does                                                                                                                                                                                        |
-| ------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preset`                 | `gentle`        | A bundle of the values below: `gentle`, `student`, `challenge` or `hardcore`                                                                                                                        |
-| `cooldownSeconds`        | `30`            | Minimum seconds between two questions after deaths                                                                                                                                                  |
-| `askOnDeath`             | `true`          | Ask after a death                                                                                                                                                                                   |
-| `askAtBench`             | `true`          | Ask when resting at a bench (at most once a minute)                                                                                                                                                 |
-| `askOnNewArea`           | `false`         | Ask on entering a new region of the game                                                                                                                                                            |
-| `askBeforeBoss`          | `false`         | Ask just before a boss fight (Hollow Knight: an enemy with 200+ health)                                                                                                                             |
-| `askEveryMinutes`        | `0`             | Ask every N minutes of play; `0` = never                                                                                                                                                            |
-| `currencyReward`         | `50`            | Geo (in-game money) for a right answer                                                                                                                                                              |
-| `knowledgeBonus`         | `false`         | Geo grows with your answer streak (up to x2) and with what you know long-term (up to x2 more). On in Challenge                                                                                      |
-| `rewardsInGame`          | `true`          | `false` keeps rewards in the companion (XP only)                                                                                                                                                    |
-| `voice`                  | `true`          | Read questions aloud when the pack has audio (`pnpm pipeline audio`)                                                                                                                                |
-| `xpBadge`                | `always`        | XP badge: `always`, `with-questions` (only while a question shows) or `never`. **Ctrl+Shift+H** hides or shows it any time                                                                          |
-| `textScale`              | `1`             | Text size in every window of the app and on the in-game question card (`1.5` = 50% bigger)                                                                                                          |
-| `highContrast`           | `false`         | Solid black cards, white text, a bright highlight (app and game)                                                                                                                                    |
-| `readableFont`           | `false`         | Easy-to-read font (Atkinson Hyperlegible) for Latin letters; Arabic keeps Noto Sans Arabic                                                                                                          |
-| `sounds`, `soundVolume`  | `true`, `0.6`   | Short sounds for right and wrong answers and rewards (made by the app, no sound files)                                                                                                              |
-| `autoUpdate`             | `true`          | Download new versions from GitHub in the background; they install when the app closes                                                                                                               |
-| `reduceMotion`           | `false`         | No sliding or fading cards                                                                                                                                                                          |
-| `feedbackSeconds`        | `8`             | How long the answer stays on screen after answering                                                                                                                                                 |
-| `questionScreen`         | `game`          | Where questions appear: `game` (drawn by the game's mod: full screen and controller) or `overlay` (the app's window)                                                                                |
-| `studyBreakEveryMinutes` | `0`             | Study break: pause play every N minutes of play (`0` = never). Serious study and Exam prep use 25                                                                                                   |
-| `studyBreakUnlock`       | `right-answers` | What ends the break: `right-answers`, `questions` or `minutes`                                                                                                                                      |
-| `studyBreakAmount`       | `5`             | How many of them                                                                                                                                                                                    |
-| `studyBreakSkippable`    | `true`          | Whether the player may end the break early (`false` for a parent-set break)                                                                                                                         |
-| `npcFacts`               | `sometimes`     | Talking to a character sometimes shows a fact next to the conversation: `off`, `sometimes`, `often`                                                                                                 |
-| `answerSeconds`          | `0`             | Seconds to answer, with a countdown (`0` = no limit); running out counts as wrong. Exam prep 30, Hardcore 20                                                                                        |
-| `hints`                  | `0`             | Hints per question (0–3): grey out a wrong choice, a first letter or first item, then the lesson part. A right answer after a hint earns half. Serious study 1, Language and Child 2                |
-| `games`                  | —               | Settings for one game only, e.g. `{ "hollow-knight": { "hints": 2 } }`. Easiest in the settings window: **Settings for → Hollow Knight**. With its own `preset`, the game starts from that template |
-| `dailyGoal`              | `10`            | Questions per day; the badge shows today's progress, My progress shows the streak and a calendar (`0` = no goal)                                                                                    |
-| `warmUpQuestions`        | `0`             | Review questions in a row when the game starts                                                                                                                                                      |
-| `lessonAtBench`          | `false`         | At a bench, a short lesson section before the question                                                                                                                                              |
-| `factsOnLoading`         | `true`          | A fact from your material while the game loads (games that support it)                                                                                                                              |
-| `packDir`                | (none)          | Folder of the content pack to study                                                                                                                                                                 |
-
-The pack can also be chosen with `--pack=<folder>` or the `GL_PACK` variable. If a value has a mistake, the app tells you in its log and uses the default for that value only.
+| Doc                                                                  | What it covers                                             |
+| -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [User guide](docs/USER-GUIDE.md)                                     | Every feature and setting                                  |
+| [Roadmap](docs/ROADMAP.md)                                           | V1, V2, V3 and their phases                                |
+| [Architecture](docs/ARCHITECTURE.md) · [Protocol](docs/PROTOCOL.md)  | How the parts fit; how a game mod talks to the hub         |
+| [Content format](docs/CONTENT-FORMAT.md)                             | How study material is stored, and making a pack from notes |
+| [Companion](docs/COMPANION.md)                                       | The character: personality, looks, costumes                |
+| [Ideas](docs/IDEAS.md) · [Brief](docs/BRIEF.md)                      | Every idea, scored; the original concept                   |
+| [Privacy](docs/PRIVACY.md) · [Platforms](docs/PLATFORMS.md)          | What stays on the PC; consoles and phones later            |
+| [Testing status](docs/TESTING-STATUS.md) · [Changelog](CHANGELOG.md) | What was tried for real; what changed                      |
+| [Decisions (ADR)](docs/adr/)                                         | Big decisions and why                                      |
 
 ## License
 
-Code: [Apache-2.0](LICENSE). Content packs carry their own license; copyrighted textbooks stay private (`content/private/` is gitignored).
+Code: [Apache-2.0](LICENSE). Content packs carry their own license (the examples: CC BY-SA 4.0); copyrighted textbooks stay private (`content/private/` is gitignored). Third-party notices: [THIRD-PARTY.md](THIRD-PARTY.md).
