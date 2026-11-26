@@ -263,6 +263,7 @@
     "reward": "Here you go: {amount} {name}!",
     "hint": ["Here's a little hint from me.", "Let me help you a bit."],
     "lesson": ["Let's read this together.", "This part is interesting!"],
-    "breakStart": ["Study break! I'll wait right here.", "Time to study a little. You can do it!"]
+    "breakStart": ["Study break! I'll wait right here.", "Time to study a little. You can do it!"],
+    "factIntro": "Did you know?"
   }
 }

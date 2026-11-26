@@ -40,9 +40,9 @@ async function launch(settings: Record<string, unknown> = {}) {
   });
 }
 
-// Tests named "accessibility…" start the app themselves, with their own settings.
+// Tests tagged @own-settings start the app themselves, with their own settings.
 test.beforeEach(async ({ browserName: _ }, info) => {
-  if (!info.title.startsWith('accessibility')) await launch();
+  if (!info.tags.includes('@own-settings')) await launch();
 });
 
 test.afterEach(async () => {
@@ -105,7 +105,9 @@ test('a game dies, the overlay asks, and the answer is graded', async () => {
   game.close();
 });
 
-test('accessibility settings apply: text size and the readable font', async () => {
+test('accessibility settings apply: text size and the readable font', {
+  tag: '@own-settings',
+}, async () => {
   await launch({ textScale: 1.5, readableFont: true });
   const main = await windowTitled('Game Learning');
   await expect(main.getByText('Example: The Solar System')).toBeVisible();
@@ -149,5 +151,56 @@ test('the companion drops in when a save loads and changes into the game costume
     timeout: 6_000,
   });
   await expect(overlay.locator('.companion-bubble')).toBeVisible();
+  game.close();
+});
+
+test('the companion tells a fact in its bubble when the overlay shows facts', {
+  tag: '@own-settings',
+}, async () => {
+  await launch({ questionScreen: 'overlay' });
+  const overlay = await windowTitled('Game Learning overlay');
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const facts = (
+    JSON.parse(readFileSync(join(examplePack, 'facts.json'), 'utf8')) as { statement: string }[]
+  ).map((f) => f.statement);
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+      game: { id: 'e2e-sim', name: 'Test Game' },
+      capabilities: { events: ['play.started', 'play.stopped', 'loading.started'], effects: [] },
+    }),
+  );
+  game.send(
+    JSON.stringify({ type: 'event', id: 'p1', name: 'play.started', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.companion')).toBeVisible();
+  // The save loads: a fact from the pack. The companion tells it (no plain banner).
+  game.send(
+    JSON.stringify({
+      type: 'event',
+      id: 'l1',
+      name: 'loading.started',
+      at: new Date().toISOString(),
+    }),
+  );
+  const bubble = overlay.locator('.companion-bubble');
+  await expect(bubble.locator('.companion-intro')).toHaveText('Did you know?');
+  await expect(overlay.locator('.companion.mood-talking')).toBeVisible();
+  const said = (await bubble.textContent()) ?? '';
+  expect(facts.some((fact) => said.includes(fact))).toBe(true);
+  await expect(overlay.locator('.fact')).toHaveCount(0);
+  // Still there after the entrance (the greeting waits for the fact).
+  await overlay.waitForTimeout(2_000);
+  await expect(bubble.locator('.companion-intro')).toBeVisible();
+  await overlay.screenshot({ path: join(appDir, 'test-results', 'companion-fact.png') });
   game.close();
 });

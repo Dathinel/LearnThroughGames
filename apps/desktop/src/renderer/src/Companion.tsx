@@ -13,6 +13,8 @@ export function Companion(props: {
   costume: Costume;
   entrance: Entrance;
   line?: string | undefined;
+  /** A short title above the line ("Did you know?" when it tells a fact). */
+  intro?: string | undefined;
   rtl: boolean;
 }) {
   const { mood, costume, entrance } = props;
@@ -23,7 +25,11 @@ export function Companion(props: {
       aria-hidden
     >
       {props.line && (
-        <div className="companion-bubble" dir={props.rtl ? 'rtl' : 'ltr'}>
+        <div
+          className={`companion-bubble${props.intro ? ' with-intro' : ''}`}
+          dir={props.rtl ? 'rtl' : 'ltr'}
+        >
+          {props.intro && <strong className="companion-intro">{props.intro}</strong>}
           {props.line}
         </div>
       )}

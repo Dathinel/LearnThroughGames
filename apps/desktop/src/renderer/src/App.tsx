@@ -82,6 +82,7 @@ export function App() {
   const buddy = useCompanion(onHubMessage, {
     enabled: display.companion,
     reduceMotion: display.reduceMotion,
+    questionOnScreen: card !== undefined,
   });
 
   // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
@@ -274,10 +275,12 @@ export function App() {
           costume={buddy.costume}
           entrance={buddy.entrance}
           line={buddy.line}
+          intro={buddy.intro}
           rtl={isRtl(buddy.language)}
         />
       )}
-      {fact && !card && (
+      {/* The companion tells the fact in its bubble when it is on screen; else the banner. */}
+      {fact && !card && !(buddy.visible && buddy.factId === fact.id) && (
         <div className="fact enter">
           <Lightbulb size="1em" aria-hidden className="icon" /> {fact.text}
           {fact.source && <small> · {fact.source}</small>}
