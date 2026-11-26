@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
-import type { Engine, Outbound } from '@game-learning/core';
+import type { Engine, LiveEngineOptions, Outbound } from '@game-learning/core';
 import {
   ClientToHub,
   GameToHub,
@@ -294,6 +294,11 @@ export class Hub {
     if (data.type === 'break.skip') return engine.handleBreakSkip(data.breakId);
     if (data.type === 'hint.request') return engine.handleHintRequest(data.challengeId);
     return engine.handleDismiss(data.challengeId);
+  }
+
+  /** Applies new settings to the running engine and tells every screen (no restart). */
+  reconfigure(changes: Partial<LiveEngineOptions>) {
+    this.#dispatch(this.#options.engine.reconfigure(changes));
   }
 
   #dispatch(outbound: Outbound[]) {

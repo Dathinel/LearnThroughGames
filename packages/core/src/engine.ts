@@ -74,7 +74,7 @@ export interface EngineOptions {
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
-  studyBreak?: StudyBreakOptions;
+  studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
   hints?: number;
   /** The pack's facts, for facts shown while loading. */
@@ -114,8 +114,14 @@ interface ActiveChallenge {
   hintsUsed: number;
 }
 
+/** The options that can change while the engine runs (settings applied without a restart). */
+export type LiveEngineOptions = Pick<
+  EngineOptions,
+  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+>;
+
 export class Engine {
-  readonly #options: EngineOptions;
+  #options: EngineOptions;
   readonly #scheduler: QuestionScheduler;
   readonly #clock: () => Date;
   readonly #newId: () => string;
@@ -149,6 +155,20 @@ export class Engine {
     this.#scheduler = new QuestionScheduler(options.questions, options.store);
     this.#clock = options.clock ?? (() => new Date());
     this.#newId = options.newId ?? (() => crypto.randomUUID());
+  }
+
+  /**
+   * Applies new settings while running: moments, rewards, hints, time limit, daily goal, study
+   * breaks, voice. A question already on screen keeps the rules it was asked with. A study break
+   * in progress ends if breaks were turned off.
+   */
+  reconfigure(changes: Partial<LiveEngineOptions>): Outbound[] {
+    // Ends a running study break (with the old rules) when breaks are turned off.
+    const out =
+      this.#break && 'studyBreak' in changes && !changes.studyBreak ? this.#endBreak() : [];
+    this.#options = { ...this.#options, ...changes };
+    out.push({ to: 'clients', message: this.state() });
+    return out;
   }
 
   /** Whether this game should get questions to show in its own UI. */

@@ -218,7 +218,7 @@ function gameSeen(id: string, name: string) {
   if (id === currentGame) return;
   const before = JSON.stringify(currentSettings());
   currentGame = id;
-  if (JSON.stringify(currentSettings()) !== before) restart(`settings for ${name}`, true);
+  if (JSON.stringify(currentSettings()) !== before) applySettings(`settings for ${name}`, true);
 }
 
 /** The game's own settings exist: changes from its menu go there. */
@@ -252,9 +252,7 @@ function templateList(language: string): { id: string; name: string; description
 /** Switches template; clears the values templates decide so the new one takes effect. */
 function choosePreset(name: string) {
   saveSetting('preset', name, templateKeys());
-  log(`template chosen: ${name}; restarting`);
-  app.relaunch();
-  app.exit(0);
+  applySettings(`template chosen: ${name}`);
 }
 
 async function choosePack() {
@@ -486,10 +484,20 @@ const gameSettingsMenu: SettingsMenu = {
     }
     log(`setting ${key} = ${JSON.stringify(value)} from the game menu`);
     clearTimeout(gameMenuRestart);
-    gameMenuRestart = setTimeout(() => restart('settings changed in the game', true), 4000);
+    gameMenuRestart = setTimeout(() => applySettings('settings changed in the game', true), 1500);
     return true;
   },
 };
+
+/** Settings that only take effect after a restart (a new pack, new windows, how the game connects). */
+const RESTART_KEYS = ['packDir', 'uiLanguage', 'questionScreen', 'readableFont'] as const;
+
+/**
+ * Applies the saved settings: live when possible (issue #97), so the game stays connected and
+ * nothing reloads; a restart only when a RESTART_KEYS setting changed. Until the app has
+ * started, it restarts.
+ */
+let applySettings = (reason: string, quiet = false) => restart(reason, quiet);
 
 /** Restarts the app; `quiet`: come back without opening the main window (e.g. mid-game). */
 function restart(reason: string, quiet = false) {
@@ -641,7 +649,7 @@ function registerSettingsHandlers() {
       Object.assign(target, rest);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-      restart('settings saved');
+      applySettings('settings saved');
     },
   );
   handleGuarded(SETTINGS_IPC.clearGame, (_e, game: string) => {
@@ -652,7 +660,7 @@ function registerSettingsHandlers() {
     if (Object.keys(games).length === 0) delete data.games;
     else data.games = games;
     writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-    restart(`settings for ${game} removed`);
+    applySettings(`settings for ${game} removed`);
   });
   handleGuarded(SETTINGS_IPC.choosePack, async () => {
     const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
@@ -704,6 +712,7 @@ function registerSettingsHandlers() {
 function createTray(packTitle: string, preset: string, language: string) {
   // A parent's PIN locks everything that changes what or how the player studies.
   const locked = hasPin();
+  tray?.destroy();
   tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
   const profiles = readProfiles();
   const player = activeProfile().name;
@@ -914,38 +923,7 @@ app.whenReady().then(async () => {
     pack = bundledPack();
   }
   log(`studying pack: ${pack}`);
-  const hubOptions = {
-    packDir: pack,
-    cooldownSeconds: settings.cooldownSeconds,
-    currencyReward: settings.currencyReward,
-    rewardsInGame: settings.rewardsInGame,
-    companionPowers: settings.companionPowers,
-    knowledgeBonus: settings.knowledgeBonus,
-    voice: settings.voice,
-    inGameQuestions: settings.questionScreen === 'game',
-    dailyGoal: settings.dailyGoal,
-    answerSeconds: settings.answerSeconds,
-    hints: settings.hints,
-    studyBreak: {
-      everyMinutes: settings.studyBreakEveryMinutes,
-      unlock: settings.studyBreakUnlock,
-      amount: settings.studyBreakAmount,
-      skippable: settings.studyBreakSkippable,
-    },
-    triggers: {
-      askOnDeath: settings.askOnDeath,
-      askAtBench: settings.askAtBench,
-      askOnNewArea: settings.askOnNewArea,
-      askBeforeBoss: settings.askBeforeBoss,
-      askEveryMinutes: settings.askEveryMinutes,
-      warmUpQuestions: settings.warmUpQuestions,
-      lessonAtBench: settings.lessonAtBench,
-      factsOnLoading: settings.factsOnLoading,
-      npcFacts: settings.npcFacts,
-    },
-    settingsMenu: gameSettingsMenu,
-    log,
-  };
+  const hubOptions = hubOptionsFrom(settings, pack);
   let running: Awaited<ReturnType<typeof createHub>>;
   try {
     running = await startHub(hubOptions);
@@ -1000,13 +978,7 @@ app.whenReady().then(async () => {
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
     overlay.webContents.setZoomFactor(settings.textScale);
     if (settings.readableFont) void overlay.webContents.insertCSS(READABLE_FONT_CSS);
-    overlay.webContents.send(IPC.display, {
-      highContrast: settings.highContrast,
-      reduceMotion: settings.reduceMotion,
-      feedbackSeconds: settings.feedbackSeconds,
-      soundVolume: settings.sounds ? settings.soundVolume : 0,
-      companion: settings.companion,
-    });
+    overlay.webContents.send(IPC.display, displayOf(settings));
     connectClient(running.hub.port, running.hub.token, overlay);
   });
   ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
@@ -1014,6 +986,22 @@ app.whenReady().then(async () => {
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
   toggleXp = () => overlay.webContents.send(IPC.toggleXpBadge);
   globalShortcut.register('CommandOrControl+Shift+H', () => toggleXp());
+  let applied = settings;
+  applySettings = (reason, quiet = false) => {
+    const next = currentSettings();
+    if (RESTART_KEYS.some((key) => JSON.stringify(next[key]) !== JSON.stringify(applied[key]))) {
+      return restart(reason, quiet);
+    }
+    applied = next;
+    running.reconfigure(hubOptionsFrom(next, running.packDir));
+    overlay.webContents.send(IPC.xpBadge, next.xpBadge);
+    overlay.webContents.setZoomFactor(next.textScale);
+    overlay.webContents.send(IPC.display, displayOf(next));
+    createTray(running.manifest.title, next.preset, uiLanguage);
+    if (homeInfo) homeInfo = { ...homeInfo, preset: next.preset };
+    pushHome();
+    log(`${reason}; applied without a restart`);
+  };
   log('overlay ready. Ctrl+Shift+Q quits, Ctrl+Shift+H hides or shows the XP badge.');
 
   app.on('will-quit', () => {
@@ -1025,6 +1013,53 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => app.quit());
 
 type StartOptions = Omit<Parameters<typeof createHub>[0], 'port'>;
+
+/** How the overlay looks and sounds, from the settings. */
+function displayOf(settings: Settings) {
+  return {
+    highContrast: settings.highContrast,
+    reduceMotion: settings.reduceMotion,
+    feedbackSeconds: settings.feedbackSeconds,
+    soundVolume: settings.sounds ? settings.soundVolume : 0,
+    companion: settings.companion,
+  };
+}
+
+/** The hub's options from the settings. */
+function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
+  return {
+    packDir: pack,
+    cooldownSeconds: settings.cooldownSeconds,
+    currencyReward: settings.currencyReward,
+    rewardsInGame: settings.rewardsInGame,
+    companionPowers: settings.companionPowers,
+    knowledgeBonus: settings.knowledgeBonus,
+    voice: settings.voice,
+    inGameQuestions: settings.questionScreen === 'game',
+    dailyGoal: settings.dailyGoal,
+    answerSeconds: settings.answerSeconds,
+    hints: settings.hints,
+    studyBreak: {
+      everyMinutes: settings.studyBreakEveryMinutes,
+      unlock: settings.studyBreakUnlock,
+      amount: settings.studyBreakAmount,
+      skippable: settings.studyBreakSkippable,
+    },
+    triggers: {
+      askOnDeath: settings.askOnDeath,
+      askAtBench: settings.askAtBench,
+      askOnNewArea: settings.askOnNewArea,
+      askBeforeBoss: settings.askBeforeBoss,
+      askEveryMinutes: settings.askEveryMinutes,
+      warmUpQuestions: settings.warmUpQuestions,
+      lessonAtBench: settings.lessonAtBench,
+      factsOnLoading: settings.factsOnLoading,
+      npcFacts: settings.npcFacts,
+    },
+    settingsMenu: gameSettingsMenu,
+    log,
+  };
+}
 
 /** Starts the hub on the usual port, or on a free one if another program uses it. */
 async function startHub(options: StartOptions) {

@@ -2,6 +2,7 @@ export {
   Engine,
   type EngineOptions,
   knowledgeMultiplier,
+  type LiveEngineOptions,
   learnMoreFor,
   MemoryProgressStore,
   type Outbound,

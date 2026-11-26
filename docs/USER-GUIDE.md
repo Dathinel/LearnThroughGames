@@ -39,7 +39,7 @@ pnpm report --json               # for other tools
 
 ## Settings
 
-Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving restarts the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.
+Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving applies the changes at once, while you play; only the content pack, the language, where questions appear and the readable font restart the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.
 
 **Parent lock:** in the settings window, **Lock with a PIN** (4 to 8 digits). Then the settings, templates, players, content pack and phones can only be changed after entering the PIN. It is a soft lock: someone who can edit files on the PC can still change `settings.json` by hand.
 

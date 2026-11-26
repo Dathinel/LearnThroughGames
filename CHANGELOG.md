@@ -10,6 +10,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 - **The companion:** a small character in the overlay that drops in when a save loads, changes into a Hollow Knight-style costume, and reacts with moods and short lines (Arabic and English). Placeholder art.
 - **Arabic example pack** "عالم الحيوان المدهش": notes written for the project, turned into lessons, facts, questions and Arabic voice by the AI pipeline. New players on an Arabic Windows start with it.
+- **Companion powers** (#94): a right answer also refills soul and gives a 5-second shield in Hollow Knight (setting `companionPowers`).
 - **Language switch** in the main window (العربية / English): the app's windows change language, and example packs follow. Also in Settings as "App language".
 - **Sounds** for right and wrong answers and rewards; **auto-update** from GitHub Releases.
 - **Questions inside Hollow Knight:** the game pauses and shows the question; keyboard and controller; Arabic shaped right to left.
@@ -25,6 +26,8 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 ### Changed
 
+- **Settings apply at once, without restarting the app** (#97): the game stays connected. Only the pack, the language, where questions appear and the readable font still restart.
+- The companion tells "did you know" facts in its speech bubble.
 - The example packs in the installer now include their voice files.
 - Clock-based questions wait until a save is loaded (no questions on the title screen).
 - Lesson text uses react-markdown; the app bundles the Noto Sans Arabic font; the shipped app turns off risky Electron features.

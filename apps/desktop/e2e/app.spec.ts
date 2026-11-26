@@ -63,6 +63,21 @@ test('the settings window opens from the main window', async () => {
   await expect(settings.getByText('Daily goal (questions, 0 = none)')).toBeVisible();
 });
 
+test('saving a setting applies it without restarting the app (#97)', async () => {
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Settings/ }).click();
+  const settings = await windowTitled('Game Learning: Settings');
+  await settings.getByLabel('Daily goal (questions, 0 = none)').fill('5');
+  await settings.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect
+    .poll(() => JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')).dailyGoal)
+    .toBe(5);
+  await new Promise((r) => setTimeout(r, 1500));
+  // A restart would end this process (app.exit) and start a new one.
+  expect(app.process().exitCode).toBeNull();
+  await expect(main.getByText('0/5')).toBeVisible();
+});
+
 test('a game dies, the overlay asks, and the answer is graded', async () => {
   const main = await windowTitled('Game Learning');
   const overlay = await windowTitled('Game Learning overlay');

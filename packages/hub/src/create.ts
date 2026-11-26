@@ -4,6 +4,7 @@ import {
   DeathRecovery,
   Engine,
   EventQuestions,
+  type LiveEngineOptions,
   LoadingFacts,
   type Mechanic,
   NpcFacts,
@@ -55,10 +56,8 @@ export async function createHub(options: CreateHubOptions) {
   const lessons = await pack.readLessons();
   const facts = pack.has('facts.json') ? await pack.readFacts() : [];
   const store = new FileProgressStore(progressFile(manifest.id));
-  const triggers = { ...DEFAULT_TRIGGERS, ...options.triggers };
-  // The warm-up is for the start of a play session, not for every app restart (changing a
-  // setting restarts the app): skip it when the player answered something recently.
-  if (warmedUpRecently(store.lastAnsweredAt(), new Date())) triggers.warmUpQuestions = 0;
+  // `hub` is created below; questions are only asked after it has started.
+  const audioUrl = (id: string) => hub.audioUrl(id);
   const engine = new Engine({
     pack: { id: manifest.id, title: manifest.title, language: manifest.language },
     questions,
@@ -66,33 +65,7 @@ export async function createHub(options: CreateHubOptions) {
     facts,
     store,
     inGameQuestions: options.inGameQuestions ?? true,
-    dailyGoal: options.dailyGoal ?? 0,
-    answerSeconds: options.answerSeconds ?? 0,
-    hints: options.hints ?? 0,
-    ...(options.studyBreak && options.studyBreak.everyMinutes > 0
-      ? {
-          studyBreak: {
-            everyMs: options.studyBreak.everyMinutes * 60_000,
-            unlock: options.studyBreak.unlock,
-            amount: options.studyBreak.amount,
-            skippable: options.studyBreak.skippable,
-          },
-        }
-      : {}),
-    // `hub` is created below; questions are only asked after it has started.
-    audioUrl: (id) => (options.voice === false ? undefined : hub.audioUrl(id)),
-    mechanics: mechanicsFor(triggers, options.cooldownSeconds),
-    rewards: {
-      xpForCorrect: 10,
-      effects:
-        options.rewardsInGame === false
-          ? []
-          : [
-              { name: 'currency.grant', amount: options.currencyReward ?? 50 },
-              ...(options.companionPowers === false ? [] : COMPANION_POWERS),
-            ],
-      knowledgeBonus: options.knowledgeBonus ?? false,
-    },
+    ...liveOptions(options, store, audioUrl),
   });
   const hub: Hub = new Hub({ ...options, engine, audioDir: pack.path('audio') });
   await hub.start();
@@ -101,6 +74,14 @@ export async function createHub(options: CreateHubOptions) {
     manifest,
     packDir: options.packDir,
     questions: questions.length,
+    /**
+     * Applies changed settings without a restart: moments, rewards, powers, hints, time limit,
+     * daily goal, study breaks, voice. (The pack, the player and where questions appear still
+     * need a restart.)
+     */
+    reconfigure(changed: Omit<CreateHubOptions, 'port'>) {
+      hub.reconfigure(liveOptions(changed, store, audioUrl));
+    },
     /** Saves progress now (before reading it for a report). */
     flushProgress: () => store.flush(),
     async stop() {
@@ -118,6 +99,45 @@ export const COMPANION_POWERS = [
   { name: 'hollow-knight:soul.grant', amount: 33 },
   { name: 'hollow-knight:shield', amount: 5 },
 ];
+
+/** The engine options that follow the settings, and can change while the app runs. */
+function liveOptions(
+  options: Omit<CreateHubOptions, 'port'>,
+  store: FileProgressStore,
+  audioUrl: (id: string) => string | undefined,
+): LiveEngineOptions {
+  const triggers = { ...DEFAULT_TRIGGERS, ...options.triggers };
+  // The warm-up is for the start of a play session, not for every app restart or settings
+  // change: skip it when the player answered something recently.
+  if (warmedUpRecently(store.lastAnsweredAt(), new Date())) triggers.warmUpQuestions = 0;
+  return {
+    dailyGoal: options.dailyGoal ?? 0,
+    answerSeconds: options.answerSeconds ?? 0,
+    hints: options.hints ?? 0,
+    studyBreak:
+      options.studyBreak && options.studyBreak.everyMinutes > 0
+        ? {
+            everyMs: options.studyBreak.everyMinutes * 60_000,
+            unlock: options.studyBreak.unlock,
+            amount: options.studyBreak.amount,
+            skippable: options.studyBreak.skippable,
+          }
+        : undefined,
+    audioUrl: (id) => (options.voice === false ? undefined : audioUrl(id)),
+    mechanics: mechanicsFor(triggers, options.cooldownSeconds),
+    rewards: {
+      xpForCorrect: 10,
+      effects:
+        options.rewardsInGame === false
+          ? []
+          : [
+              { name: 'currency.grant', amount: options.currencyReward ?? 50 },
+              ...(options.companionPowers === false ? [] : COMPANION_POWERS),
+            ],
+      knowledgeBonus: options.knowledgeBonus ?? false,
+    },
+  };
+}
 
 /** A new play session starts after this long without answering (then the warm-up runs again). */
 export const WARM_UP_SESSION_GAP_MS = 2 * 60 * 60 * 1000;
