@@ -54,6 +54,7 @@ const FIELD_GROUP: Record<string, string> = {
   npcFacts: 'screen',
   factsOnLoading: 'screen',
   packDir: 'pack',
+  uiLanguage: 'screen',
 };
 
 const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more'];

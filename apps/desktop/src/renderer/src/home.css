@@ -65,3 +65,9 @@
   align-items: center;
   gap: 12px;
 }
+
+/* Language switch (two buttons side by side). */
+.lang-switch {
+  display: inline-flex;
+  gap: 0.4em;
+}

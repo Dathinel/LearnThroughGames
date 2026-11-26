@@ -30,7 +30,8 @@ export type HomeAction =
   | 'quit'
   | 'player'
   | 'template'
-  | 'installUpdate';
+  | 'installUpdate'
+  | 'language';
 
 export const HOME_IPC = {
   status: 'gl-home:status',

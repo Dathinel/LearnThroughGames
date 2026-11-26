@@ -6,6 +6,7 @@ import {
   CircleArrowUp,
   FileText,
   Gamepad2,
+  Languages,
   Lightbulb,
   Lock,
   Settings as SettingsIcon,
@@ -83,6 +84,31 @@ export function HomeApp() {
         )}
       </div>
 
+      <div className="field">
+        <span className="label">
+          <Languages size="1em" aria-hidden className="icon" /> {t.language}
+        </span>
+        <span className="lang-switch">
+          <button
+            type="button"
+            lang="ar"
+            aria-pressed={lang === 'ar'}
+            className={lang === 'ar' ? 'primary' : ''}
+            onClick={() => act('language', 'ar')}
+          >
+            العربية
+          </button>
+          <button
+            type="button"
+            lang="en"
+            aria-pressed={lang === 'en'}
+            className={lang === 'en' ? 'primary' : ''}
+            onClick={() => act('language', 'en')}
+          >
+            English
+          </button>
+        </span>
+      </div>
       <div className="field">
         <span className="label">{t.player}</span>
         <select

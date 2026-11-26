@@ -92,9 +92,35 @@ const log = (message: string) => {
 const resourcesDir = app.isPackaged
   ? process.resourcesPath
   : resolve(app.getAppPath(), 'resources');
-const bundledPack = app.isPackaged
-  ? join(process.resourcesPath, 'packs', 'solar-system')
-  : resolve(app.getAppPath(), '../../content/examples/solar-system');
+/** The example packs that come with the app. */
+const examplesDir = app.isPackaged
+  ? join(process.resourcesPath, 'packs')
+  : resolve(app.getAppPath(), '../../content/examples');
+/** The example pack in each app language. */
+const EXAMPLE_FOR: Record<'ar' | 'en', string> = { ar: 'arabic-animals', en: 'solar-system' };
+
+/** The example pack for a new player: Arabic on an Arabic Windows, English otherwise. */
+function bundledPack(): string {
+  return join(examplesDir, EXAMPLE_FOR[app.getLocale().startsWith('ar') ? 'ar' : 'en']);
+}
+
+/** The app's language: the uiLanguage setting, or the content pack's language. */
+function uiLanguageOf(settings: Settings, packLanguage: string): string {
+  return settings.uiLanguage === 'auto' ? packLanguage : settings.uiLanguage;
+}
+
+/**
+ * The language switch in the main window: the app's windows change language, and a player who
+ * studies an example pack (or none chosen yet) also gets the example pack in that language.
+ * Their own packs stay as they are.
+ */
+function switchLanguage(language: 'ar' | 'en', packDirNow: string) {
+  saveSetting('uiLanguage', language);
+  const onExample =
+    !currentSettings().packDir || resolve(packDirNow).startsWith(resolve(examplesDir));
+  if (onExample) saveSetting('packDir', join(examplesDir, EXAMPLE_FOR[language]));
+  restart(`language switched to ${language}`);
+}
 
 if (!app.requestSingleInstanceLock()) app.quit();
 // Opening the app again (Start menu, desktop icon) shows the main window of the running one.
@@ -113,7 +139,7 @@ function packDir(settings: Settings): string {
     const privatePack = resolve(app.getAppPath(), '../../content/private/yemen-g4-science-1');
     if (existsSync(privatePack)) return privatePack;
   }
-  return bundledPack;
+  return bundledPack();
 }
 
 const isPack = (dir: string) => existsSync(join(dir, 'pack.json'));
@@ -309,7 +335,13 @@ let updateState: UpdateState = {};
 let installUpdate = () => {};
 let latestState: StateMessage | undefined;
 let homeInfo:
-  | { language: string; pack: { title: string; questions: number }; preset: string }
+  | {
+      language: string;
+      pack: { title: string; questions: number };
+      preset: string;
+      /** Folder of the pack being studied. */
+      packDir: string;
+    }
   | undefined;
 
 function homeStatus(): HomeStatus {
@@ -408,6 +440,11 @@ function registerHomeHandlers() {
         return void shell.openPath(logFile);
       case 'quit':
         return app.quit();
+      case 'language':
+        if ((value === 'ar' || value === 'en') && value !== language) {
+          switchLanguage(value, homeInfo?.packDir ?? '');
+        }
+        return;
       case 'player':
         if (value && value !== readProfiles().active) {
           setActiveProfile(value);
@@ -874,7 +911,7 @@ app.whenReady().then(async () => {
       'Content pack not found',
       `No pack.json in:\n${pack}\n\nUsing the example pack instead. Choose your pack from the tray icon.`,
     );
-    pack = bundledPack;
+    pack = bundledPack();
   }
   log(`studying pack: ${pack}`);
   const hubOptions = {
@@ -918,7 +955,7 @@ app.whenReady().then(async () => {
       'Could not open the content pack',
       `${String(error).slice(0, 600)}\n\nUsing the example pack instead.`,
     );
-    running = await startHub({ ...hubOptions, packDir: bundledPack });
+    running = await startHub({ ...hubOptions, packDir: bundledPack() });
   }
   openReport = () =>
     void showReport(running).catch((error) => {
@@ -937,11 +974,13 @@ app.whenReady().then(async () => {
   if (phones.pairedPhones > 0) {
     await phones.start().catch((error) => log(`phones: could not start (${String(error)})`));
   }
-  createTray(running.manifest.title, settings.preset, running.manifest.language);
+  const uiLanguage = uiLanguageOf(settings, running.manifest.language);
+  createTray(running.manifest.title, settings.preset, uiLanguage);
   homeInfo = {
-    language: running.manifest.language,
+    language: uiLanguage,
     pack: { title: running.manifest.title, questions: running.questions },
     preset: settings.preset,
+    packDir: running.packDir,
   };
   registerHomeHandlers();
   if (settings.autoUpdate) {

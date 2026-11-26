@@ -18,6 +18,8 @@ export const Settings = z.object({
   preset: z.string().min(1).max(60).default('gentle'),
   /** Content pack folder to study. */
   packDir: z.string().optional(),
+  /** Language of the app's windows and menus; "auto" follows the content pack's language. */
+  uiLanguage: z.enum(['auto', 'ar', 'en']).default('auto'),
   /** Seconds between two questions after deaths. */
   cooldownSeconds: z.number().min(0).max(3600).default(30),
   /** When to ask: after a death. */
